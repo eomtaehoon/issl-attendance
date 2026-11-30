@@ -126,11 +126,11 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
   <section id="v-register" class="card hidden">
     <p class="kicker ck">First time</p>
     <h2><b>기기</b> 등록</h2>
-    <p class="muted" style="margin-top:6px">처음 한 번만 해요. <b>연구실/측정실 안에서</b> 관리자에게 받은 등록코드로 등록하세요.
+    <p class="muted" style="margin-top:6px">처음 한 번만 해요. 관리자에게 받은 <b>등록코드</b>로 등록하면, 관리자 승인 후 쓸 수 있어요. 등록은 어디서든 돼요.
       iPhone은 먼저 <b>공유 → 홈 화면에 추가</b>를 한 뒤, 홈 화면 아이콘으로 열어서 등록하세요.</p>
     <label class="field">이름<select id="r-name"><option value="">불러오는 중…</option></select></label>
     <label class="field">등록코드<input id="r-code" inputmode="numeric" placeholder="6자리 숫자"></label>
-    <button class="pri" id="r-btn">위치 확인 후 등록</button>
+    <button class="pri" id="r-btn">등록 요청</button>
   </section>
 
   <!-- 2) 승인 대기 -->
@@ -215,15 +215,14 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
   <div class="foot"><a href="#" id="reset">이 기기 등록 해제</a></div>
 </main>
 
+<script src="config.js"></script>
 <script>
-/* ===== 설정: Apps Script 웹앱 배포 URL을 붙여넣으세요 ===== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxN0tqmXPsHsPuCXG9JrUFEmof-K3O3tPx6bekCCItgJWaLAPopCsNjADhXqctFy5up/exec';
-/* ========================================================= */
+/* 설정값은 config.js 에서 읽어요 (이 파일은 고치지 않아도 돼요) */
+const CFG = window.ISSL_CONFIG || {};
+const API_URL = CFG.API_URL || '';
 
-/* ===== 푸시 알림: Firebase 설정값 (firebase-messaging-sw.js에도 같은 값) ===== */
-const FIREBASE_CONFIG = { apiKey: 'AIzaSyB3GPAhGw7PyIe8tvzFtHtTBUGb7xG6x0k', authDomain: 'i-attendance-43ca3.firebaseapp.com', projectId: 'i-attendance-43ca3', messagingSenderId: '1006416266741', appId: '1:1006416266741:web:59514e923d4e3a06574cbc' };
-const VAPID_KEY = 'BHuYNlKHpQMHbHMW-TUeqAEyLP4kKFemc1QVEHQbxC6PWdcRaeWu64NoYmTTB8kFXhKsdMuuOAQl_SOXZgaHUi8';
-/* ========================================================================= */
+const FIREBASE_CONFIG = CFG.FIREBASE || {};
+const VAPID_KEY = CFG.VAPID_KEY || '';
 
 const TOKEN_KEY = 'issl_att_token';
 const $ = (id) => document.getElementById(id);
@@ -453,7 +452,7 @@ async function loadNames() {
 }
 
 async function init() {
-  if (API_URL.startsWith('PASTE')) { msg('index.html의 API_URL을 설정해주세요', 'err'); return; }
+  if (!API_URL || API_URL.startsWith('PASTE')) { msg('config.js의 API_URL을 설정해주세요', 'err'); return; }
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) { show('v-register'); loadNames(); return; }
   try {
@@ -467,11 +466,9 @@ async function init() {
 $('r-btn').onclick = async () => {
   const name = $('r-name').value, code = $('r-code').value.trim();
   if (!name || !code) return msg('이름과 등록코드를 입력하세요', 'err');
-  $('r-btn').disabled = true; msg('위치 확인 중…');
+  $('r-btn').disabled = true; msg('등록 요청 중…');
   try {
-    const c = await getPosition();
-    const r = await api({ action: 'register', name, code, lat: c.latitude, lng: c.longitude,
-                          acc: c.accuracy, ua: navigator.userAgent });
+    const r = await api({ action: 'register', name, code, ua: navigator.userAgent });
     if (!r.ok) { msg(r.msg, 'err'); return; }
     localStorage.setItem(TOKEN_KEY, r.token);
     clearMsg(); $('p-name').textContent = r.name; show('v-pending');

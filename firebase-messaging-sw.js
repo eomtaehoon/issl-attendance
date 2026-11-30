@@ -2,15 +2,8 @@
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 
-/* ===== index.html의 FIREBASE_CONFIG와 같은 값을 붙여넣으세요 ===== */
-const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyB3GPAhGw7PyIe8tvzFtHtTBUGb7xG6x0k',
-  authDomain: 'i-attendance-43ca3.firebaseapp.com',
-  projectId: 'i-attendance-43ca3',
-  messagingSenderId: '1006416266741',
-  appId: '1:1006416266741:web:59514e923d4e3a06574cbc'
-};
-/* ================================================================ */
+importScripts('./config.js');   // 설정값은 config.js 에서 읽어요 (이 파일은 고치지 않아도 돼요)
+const FIREBASE_CONFIG = (self.ISSL_CONFIG || {}).FIREBASE || {};
 
 if (FIREBASE_CONFIG.apiKey) {
   firebase.initializeApp(FIREBASE_CONFIG);

@@ -268,10 +268,10 @@ h2 b{font-weight:800}
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="config.js"></script>
 <script>
-/* ===== 설정: index.html과 같은 Apps Script 웹앱 URL ===== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxN0tqmXPsHsPuCXG9JrUFEmof-K3O3tPx6bekCCItgJWaLAPopCsNjADhXqctFy5up/exec';
-/* ======================================================== */
+/* 설정값은 config.js 에서 읽어요 (이 파일은 고치지 않아도 돼요) */
+const API_URL = (window.ISSL_CONFIG || {}).API_URL || '';
 
 const SKEY = 'issl_admin_session';
 const $ = (id) => document.getElementById(id);
@@ -713,7 +713,7 @@ function renderLog() {
       </div>`).join('')}</div>` : '<div class="band empty">보낸 알림이 없어요</div>'}`;
 }
 
-if (API_URL.startsWith('PASTE')) { document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c4453c;color:#fff;padding:10px;text-align:center;font-size:13px">admin.html의 API_URL을 설정해주세요</div>'); }
+if (!API_URL || API_URL.startsWith('PASTE')) { document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c4453c;color:#fff;padding:10px;text-align:center;font-size:13px">config.js의 API_URL을 설정해주세요</div>'); }
 if (getSession()) start(); else showLogin();
 </script>
 </body>
