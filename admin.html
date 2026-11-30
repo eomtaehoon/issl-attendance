@@ -159,6 +159,16 @@ h2 b{font-weight:800}
 .mbr-list{padding:4px 14px}
 .mbr{display:grid;grid-template-columns:80px 56px 160px 96px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .mbr .in.sm{height:32px;font-size:var(--cap);padding:0 10px}
+.edit{cursor:pointer}
+.bc.edit:hover,.tile.edit:hover{outline:2px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:1px}
+.dlg-wrap{position:fixed;inset:0;z-index:50;background:rgba(10,14,22,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{width:100%;max-width:520px;padding:22px;max-height:92vh;overflow:auto}
+.dlg-seg{display:flex;flex-wrap:wrap;margin-top:6px}
+.dlg .field{margin-top:12px}
+.dlg-grid{align-items:start}
+.dlg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dlg-act{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+@media (max-width:520px){.dlg-grid{grid-template-columns:1fr}.dlg-wrap{align-items:flex-end;padding:0}.dlg{border-radius:20px 20px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
 .teambar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tf{font-family:inherit;font-size:var(--cap);font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer}
 .tf span{color:var(--muted);font-weight:500;margin-left:2px}
@@ -283,6 +293,21 @@ h2 b{font-weight:800}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="dlg-wrap hidden" id="dlg"><div class="dlg card" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+  <div class="row"><div><p class="kicker" id="dlg-k"></p><h2 id="dlg-t"></h2></div><button class="btn sm" id="dlg-x" aria-label="닫기">✕</button></div>
+  <p class="hint" id="dlg-now" style="margin:6px 0 12px"></p>
+  <label class="field">상태</label>
+  <div class="seg dlg-seg" id="dlg-st">
+    <button data-v="">기록대로</button><button data-v="O">정상(O)</button><button data-v="P">P</button><button data-v="출장">출장</button><button data-v="Fab">Fab</button><button data-v="휴일">휴일</button>
+  </div>
+  <div class="dlg-grid">
+    <label class="field">출근시각<input class="in" type="time" id="dlg-time"><span class="hint" style="font-weight:500">비우면 체크 기록 사용</span></label>
+    <label class="field">늦퇴 (기준 12:05)<select class="in" id="dlg-ll"><option value="">기록대로</option><option value="인정">인정</option><option value="불인정">불인정</option></select></label>
+  </div>
+  <label class="field">메모<input class="in" id="dlg-memo" maxlength="200" placeholder="예: 출근 체크 누락 확인"></label>
+  <p class="err" id="dlg-err"></p>
+  <div class="dlg-act"><button class="btn danger" id="dlg-reset">수정 취소 (기록대로)</button><span style="flex:1"></span><button class="btn" id="dlg-cancel">닫기</button><button class="btn pri" id="dlg-save">저장</button></div>
+</div></div>
 
 <script src="config.js"></script>
 <script>
@@ -338,6 +363,67 @@ document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
   ['today','week','month','req','member','device','except','log'].forEach(t => $('t-' + t).classList.toggle('hidden', t !== tab));
   renderTeamBar();
 });
+
+/* ---------- 칸 눌러서 그날 기록 바로 수정 ---------- */
+let dlgCtx = null;
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('#t-today .tile.edit'); if (t) openDay(t.dataset.n, t.dataset.k);
+});
+function findRec(name, key) {
+  const w = (D.week || []).find(x => x.name === name), d = w && w.days.find(x => x.key === key);
+  if (d) return d;
+  const t = key === D.today && (D.todayList || []).find(x => x.name === name); return t ? t.rec : null;
+}
+function openDay(name, key) {
+  const r = findRec(name, key) || {};
+  dlgCtx = { name, key, st: ['P', '출장', 'Fab', '휴일'].includes(r.status) ? r.status : '' };   // 정상은 체크 기록에서 온 것일 수 있어 '기록대로'로 시작
+  const dow = ['일','월','화','수','목','금','토'][new Date(key + 'T00:00:00Z').getUTCDay()];
+  $('dlg-k').textContent = `${key} (${dow})`; $('dlg-t').innerHTML = `<b>${esc(name)}</b> 기록 수정`;
+  $('dlg-now').innerHTML = '현재: ' + (r.status ? `<b>${esc(r.status === '지각' ? '지각 ' + f1(r.weight) : r.status === 'O' ? '정상' : r.status)}</b>` : '<b>출근 전</b>') +
+    (r.in ? ` · 출근 ${esc(r.in)}` : '') + (r.base ? ` · 기준 ${esc(r.base)}` : '') + (r.lateLeave ? ' · ★ 늦퇴 적용' : '') + (r.out ? ` · 퇴근 ${esc(r.out)}` : '');
+  $('dlg-time').value = r.in || ''; $('dlg-ll').value = ''; $('dlg-memo').value = ''; $('dlg-err').textContent = '';
+  setDlgSt(dlgCtx.st);
+  $('dlg').classList.remove('hidden');
+}
+function setDlgSt(v) { dlgCtx.st = v; document.querySelectorAll('#dlg-st button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('dlg-time').disabled = !(v === '' || v === 'O'); }
+document.querySelectorAll('#dlg-st button').forEach(b => b.onclick = () => setDlgSt(b.dataset.v));
+const closeDlg = () => { $('dlg').classList.add('hidden'); dlgCtx = null; };
+$('dlg-x').onclick = $('dlg-cancel').onclick = closeDlg;
+$('dlg').addEventListener('click', (e) => { if (e.target === $('dlg')) closeDlg(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dlgCtx) closeDlg(); });
+async function saveDay(clear) {
+  if (!dlgCtx) return;
+  const c = dlgCtx, body = { action: 'adminSetDay', date: c.key, name: c.name };
+  if (!clear) {
+    body.status = c.st; body.lateLeave = $('dlg-ll').value; body.memo = $('dlg-memo').value.trim();
+    const tm = $('dlg-time').value;
+    if ((c.st === '' || c.st === 'O') && tm) body.time = tm;   // 저장하는 순간의 출근시각을 그대로 고정 (이전 수정도 유지)
+  }
+  $('dlg-save').disabled = $('dlg-reset').disabled = true; $('dlg-err').textContent = '';
+  try {
+    const r = await adminApi(body);
+    if (!r.ok) { $('dlg-err').textContent = r.msg; return; }
+    applyDay(c.name, c.key, r.rec); closeDlg(); toast(clear ? '기록대로 되돌렸어요' : '저장했어요');
+  } catch (e) { if (e.message !== '세션 만료') $('dlg-err').textContent = '서버에 연결할 수 없습니다'; }
+  finally { $('dlg-save').disabled = $('dlg-reset').disabled = false; }
+}
+$('dlg-save').onclick = () => saveDay(false);
+$('dlg-reset').onclick = () => saveDay(true);
+/* 고친 칸만 바로 바꾸고, 합계·월간은 뒤에서 다시 받아 맞춤 */
+function applyDay(name, key, rec) {
+  if (rec) {
+    Object.values(weekCache).concat([D.week]).forEach(W => (W || []).forEach(p => {
+      if (p.name !== name) return;
+      const i = p.days.findIndex(x => x.key === key); if (i < 0) return;
+      p.days[i] = rec; p.sum = p.days.reduce((s, x) => s + (x.weight || 0), 0); p.count = p.days.filter(x => x.weight > 0).length;
+    }));
+    if (key === D.today) (D.todayList || []).forEach(x => { if (x.name === name) x.rec = rec; });
+  }
+  for (const k in monthCache) delete monthCache[k];
+  renderWeek(); renderToday();
+  fetchPeriod('month', month).then(r => { if (r && r.ok && r.month === month) { D.monthly = r.monthly; renderMonth(); } }).catch(() => {});
+}
 
 /* ---------- 팀 필터 (오늘·주간·월간) ---------- */
 let teamFilter = ''; try { teamFilter = localStorage.getItem('issl_admin_team') || ''; } catch (e) {}
@@ -490,7 +576,7 @@ function renderToday() {
     <div>
       <div class="sec-head"><div><p class="kicker">Members · ${total}명</p><h2><b>전체 인원</b> 오늘 현황</h2></div><p class="hint">지각 → 출근 전 → 정상 → 제외 순</p></div>
       <div class="tiles">${sorted.map(x => { const r = x.rec, k = kind(r); return `
-        <div class="tile t-${k}">
+        <div class="tile t-${k} edit" data-n="${esc(x.name)}" data-k="${esc(D.today)}" title="눌러서 수정">
           <div class="tile-top"><span class="tile-name">${esc(x.name)}</span>${chip(r)}</div>
           <div class="tile-bot"><span class="tile-time">${r && r.in ? r.in : (k === 'ex' ? '' : '–')}</span>
             <span class="tile-base">${r && r.base ? '기준 ' + r.base : ''}${r && r.lateLeave ? ' <b class="star">★</b>' : ''}</span></div>
@@ -518,12 +604,13 @@ function renderWeek() {
       <div class="brow bhead"><div class="bname">이름</div>${hdr.map(d => `<div class="bh${d.key === D.today ? ' bh-today' : ''}${d.dow === '일' ? ' bh-sun' : ''}">${d.dow} <span>${md(d.key)}</span></div>`).join('')}<div class="bsum">합계</div></div>
       ${W.map(p => `<div class="brow">
         <div class="bname">${esc(p.name)}</div>
-        ${p.days.map(d => { const k = kind(d); return `<div class="bc ${k}${d.key === D.today ? ' today' : ''}" title="${esc(d.key)}">
+        ${p.days.map(d => { const k = kind(d); return `<div class="bc ${k}${d.key === D.today ? ' today' : ''}${k === 'future' ? '' : ' edit'}" title="${esc(d.key)} · 눌러서 수정" data-n="${esc(p.name)}" data-k="${esc(d.key)}">
           <span class="bt">${k === 'future' ? '' : d.in ? d.in : k === 'wait' ? (d.status === '미체크' ? '미체크' : '') : k === 'ex' ? esc(d.status) : ''}</span>${k === 'late' ? `<span class="bw">${f1(d.weight)}</span>` : ''}${d.lateLeave ? '<span class="star">★</span>' : ''}</div>`; }).join('')}
         <div class="bsum">${p.sum ? `<span class="chip c-late">${f1(p.sum)}<small> · ${p.count}회</small></span>` : '<span class="zero">–</span>'}</div>
       </div>`).join('')}
     </div></div>
     <div class="legend"><span><span class="dot" style="background:var(--ok)"></span>정상</span><span><span class="dot" style="background:var(--bad)"></span>지각 (숫자 = 가중치)</span><span><span class="dot" style="background:var(--warn)"></span>미체크</span><span><span class="dot" style="background:var(--muted)"></span>휴일·P·출장·Fab</span><span><b class="star">★</b> 늦퇴 적용 (기준 12:05)</span></div>`;
+  document.querySelectorAll('#t-week .bc.edit').forEach(c => c.onclick = () => openDay(c.dataset.n, c.dataset.k));
   $('wk-prev').onclick = () => goWeek(addDays(weekStart, -7));
   $('wk-next').onclick = () => goWeek(addDays(weekStart, 7));
   $('wk-now').onclick = () => goWeek(curWeek());
