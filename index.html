@@ -140,6 +140,20 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
 .mr .no{color:var(--muted);font-size:12px;text-align:center}
 .mr .w{font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
 .pg{display:flex;flex-direction:column;gap:14px}
+.hero{position:relative}
+.hero-btn{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;border:none;
+  background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hero-btn svg{width:19px;height:19px}
+.hero-btn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.sub .hero{padding:12px 22px 14px;padding-top:calc(12px + env(safe-area-inset-top));border-radius:0 0 20px 20px}
+body.sub .clock{font-size:22px;margin-top:2px}
+body.sub .hero-sub{display:none}
+body.sub .hero-btn{top:calc(10px + env(safe-area-inset-top))}
+body.tabs .msg{position:fixed;left:16px;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:30;max-width:448px;margin:0 auto;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer}
+body.kb .msg{bottom:16px}
+.mstat.zero .v{color:var(--muted)!important}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);
   padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -171,7 +185,8 @@ body.kb .tabbar{display:none}
 </head>
 <body>
 <header class="hero">
-  <p class="kicker">ISSL · Attendance</p>
+  <button class="hero-btn hidden" id="refresh" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <p class="kicker" id="hero-k">ISSL · Attendance</p>
   <div class="clock" id="clock">--:--:--</div>
   <div class="hero-sub" id="hero-sub">연구실 · 측정실 출근 체크</div>
 </header>
@@ -359,7 +374,8 @@ const $ = (id) => document.getElementById(id);
 function show(id) {
   ['v-register', 'v-pending', 'v-main'].forEach(v => $(v).classList.toggle('hidden', v !== id));
   const main = id === 'v-main';
-  $('tabbar').classList.toggle('hidden', !main); $('foot').classList.toggle('hidden', main);
+  $('tabbar').classList.toggle('hidden', !main); $('foot').classList.toggle('hidden', main); $('refresh').classList.toggle('hidden', !main);
+  if (!main) document.body.classList.remove('sub');
   document.body.classList.toggle('tabs', main);
   if (main && !curTab) showTab(tabFromHash(), true);
 }
@@ -373,6 +389,8 @@ function showTab(t, init) {
   if (t === 'team' && !isLeader) t = 'home';
   curTab = t;
   TABS.forEach(x => $('pg-' + x).classList.toggle('hidden', x !== t));
+  document.body.classList.toggle('sub', t !== 'home');
+  $('hero-k').textContent = 'ISSL · ' + ({ home: 'Attendance', record: '내 출근부', request: '예외 요청', team: '우리 팀', settings: '설정' })[t];
   document.querySelectorAll('#tabbar [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === t));
   if (init) hist('replaceState', t);
   window.scrollTo(0, 0); clearMsg();
@@ -390,8 +408,16 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 document.addEventListener('focusin', e => { if (e.target.matches('input:not([type=file]),textarea,select')) document.body.classList.add('kb'); });
 document.addEventListener('focusout', () => setTimeout(() => {
   if (!document.activeElement || !document.activeElement.matches('input:not([type=file]),textarea,select')) document.body.classList.remove('kb'); }, 50));
-function msg(text, kind) { const m = $('msg'); m.textContent = text; m.className = 'msg ' + (kind || 'info'); }
-function clearMsg() { $('msg').className = 'msg'; }
+let msgTimer = null;
+function msg(text, kind) {
+  const m = $('msg'); m.textContent = text; m.className = 'msg ' + (kind || 'info');
+  clearTimeout(msgTimer);
+  if (document.body.classList.contains('tabs') && !/중…$/.test(text))   // 탭 화면에서는 잠깐 떴다 사라지는 알림
+    msgTimer = setTimeout(clearMsg, kind === 'err' ? 7000 : 3500);
+}
+function clearMsg() { clearTimeout(msgTimer); $('msg').className = 'msg'; }
+$('msg').addEventListener('click', () => { if (document.body.classList.contains('tabs')) clearMsg(); });
+function setStat(id, n, text) { $(id).textContent = text; $(id).parentElement.classList.toggle('zero', !Number(n)); }
 
 setInterval(() => {
   $('clock').textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(new Date());
@@ -509,7 +535,7 @@ async function loadMine(month) {
     if (!r.ok || !r.month) return;
     myToday = r.today;
     renderRequests(r.requests); renderNotify(r.notify);
-    if (!$('rq-from').value) $('rq-from').value = r.today;
+    if (!$('rq-from').value) { $('rq-from').value = r.today; $('rq-to').value = r.today; }
     if (!mineWant || r.month === mineWant) { myMonth = r.month; renderMine(r); prefetchPrev(r); }
   } catch (e) { /* 출근부 로딩 실패는 체크 기능에 영향 없음 */ }
 }
@@ -520,12 +546,12 @@ function renderMine(r) {
   $('my-title').textContent = isNow ? '이번 달' : `${y}년 ${m}월`;
   $('my-now').classList.toggle('on', isNow);
   $('my-next').disabled = isNow;
-  $('my-cnt').textContent = r.summary.count + '회';
+  setStat('my-cnt', r.summary.count, r.summary.count + '회');
   const pre = r.startKey && r.startKey > r.today;
   $('my-start').classList.toggle('hidden', !pre);
   if (pre) $('my-start').textContent = `출근부 집계는 ${r.startKey.slice(5).replace('-', '.')}부터 시작돼요. 그 전 출근 체크는 테스트로 기록만 남고 출근부에는 반영되지 않아요.`;
-  $('my-sum').textContent = Number(r.summary.sum).toFixed(1);
-  $('my-miss').textContent = r.summary.missing + '일';
+  setStat('my-sum', r.summary.sum, Number(r.summary.sum).toFixed(1));
+  setStat('my-miss', r.summary.missing, r.summary.missing + '일');
   const byKey = {}; r.days.forEach(d => byKey[d.key] = d);
   const first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   let html = ['일','월','화','수','목','금','토'].map(d => `<div class="h">${d}</div>`).join('');
@@ -589,7 +615,7 @@ async function renderWeekView() {
     const mid = d && d.in ? `출근 <b>${d.in}</b>${d.base ? ` · 기준 ${d.base}` : ''}${d.lateLeave ? ' ★' : ''}${d.out ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' : '');
     return `<div class="wr${k === today ? ' td' : ''}"><span class="d"><b>${md(k)}</b> ${DOWK[i]}</span><span class="muted">${mid}</span>${right}</div>`;
   }).join('');
-  $('wk-cnt').textContent = cnt + '회'; $('wk-sum').textContent = sum.toFixed(1); $('wk-miss').textContent = miss + '일';
+  setStat('wk-cnt', cnt, cnt + '회'); setStat('wk-sum', sum, sum.toFixed(1)); setStat('wk-miss', miss, miss + '일');
   // 이전 주가 다른 달이면 그 달을 미리 받아 둠 (‹ 를 눌러도 기다리지 않게)
   const pm = addDaysK(ws, -7).slice(0, 7), sk = (mineCache[today.slice(0, 7)] || {}).startKey || '';
   if (!mineCache[pm] && (!sk || pm >= sk.slice(0, 7))) fetchMine(pm).catch(() => {});
@@ -617,6 +643,9 @@ function setKind(v) {
   $('rq-err').textContent = '';
 }
 document.querySelectorAll('#rq-kind button').forEach(b => b.onclick = () => setKind(b.dataset.v));
+$('rq-from').addEventListener('change', () => {   // 종료일이 비었거나 시작일보다 앞이면 시작일로 맞춤
+  if (!$('rq-to').value || $('rq-to').value < $('rq-from').value) $('rq-to').value = $('rq-from').value;
+});
 ['rq-from','rq-to','rq-time','rq-reason'].forEach(id => $(id).addEventListener('input', () => $('rq-err').textContent = ''));
 function readAsDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
 async function compressImage(f) {
@@ -764,6 +793,13 @@ async function refreshIfStale() {
   try { await init(true); } finally { refreshing = false; }
 }
 document.addEventListener('visibilitychange', refreshIfStale);
+$('refresh').onclick = async () => {
+  if (refreshing) return;
+  refreshing = true; $('refresh').classList.add('spin');
+  try { await init(true); msg('최신 상태로 바꿨어요', 'info'); }
+  catch (e) { msg('새로고침하지 못했어요. 잠시 후 다시 시도하세요', 'err'); }
+  finally { refreshing = false; $('refresh').classList.remove('spin'); }
+};
 window.addEventListener('pageshow', (e) => { if (e.persisted) refreshIfStale(); });
 window.addEventListener('focus', refreshIfStale);
 
@@ -904,7 +940,7 @@ async function init(silent) {
     renderToday(r.name, r.todayCard); saveHome(r.name, r.todayCard, !!(r.team && r.team.leader)); gpsWarm(true);
     myToday = r.today; myMonth = r.month; mineWant = r.month;
     renderMine(r); renderRequests(r.requests); renderNotify(r.notify);
-    if (!$('rq-from').value) $('rq-from').value = r.today;
+    if (!$('rq-from').value) { $('rq-from').value = r.today; $('rq-to').value = r.today; }
     prefetchPrev(r);
     $('me-team').textContent = r.team ? r.team.name + (r.team.leader ? ' · 팀장' : '') : '-';
     if (r.team && r.team.leader) { setLeader(true); loadTeam(); } else setLeader(false);

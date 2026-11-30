@@ -59,6 +59,7 @@ h2 b{font-weight:800}
 .seg{display:inline-flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--fg) 6%,transparent);gap:2px;flex-wrap:wrap}
 .seg button{font-size:var(--cap);font-weight:600;border:none;background:none;color:var(--muted);padding:6px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .seg button.on{background:var(--bg);color:var(--blue);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.seg button:disabled{opacity:.35;cursor:default}
 .in{font-size:var(--body);height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);width:100%;min-width:0}
 .in:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);border-color:var(--blue)}
 .field{display:flex;flex-direction:column;gap:6px;font-size:var(--cap);font-weight:600;color:var(--muted)}
@@ -223,7 +224,7 @@ h2 b{font-weight:800}
 .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 
 @media (max-width:600px){
-  .tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.tabs::-webkit-scrollbar{display:none}
   .head-r{width:100%}
   .hero-sm{padding:14px 16px}.hero-sm .hero-title{font-size:16px}.donut-sm{width:64px;height:64px}.donut-sm .donut-v{font-size:16px}
   .stats-inline .s-v{font-size:19px}
@@ -333,6 +334,7 @@ $('refresh').onclick = () => load();
 document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
   tab = b.dataset.t;
   document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('on', x === b));
+  try { b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
   ['today','week','month','req','member','device','except','log'].forEach(t => $('t-' + t).classList.toggle('hidden', t !== tab));
   renderTeamBar();
 });
@@ -539,7 +541,7 @@ function renderMonth() {
     <div class="dark">
       <div class="sec-head">
         <div><p class="kicker">Monthly ranking · ${M.length}명</p><h2 style="color:#fff"><b>${y}년 ${m}월</b> 지각 순위</h2></div>
-        <div class="seg"><button id="mo-prev">‹ ${prev.slice(5)}월</button><button class="on">${m}월</button><button id="mo-next">${next.slice(5)}월 ›</button></div>
+        <div class="seg"><button id="mo-prev">‹ ${prev.slice(5)}월</button><button class="on">${m}월</button><button id="mo-next" ${next > D.today.slice(0, 7) ? 'disabled' : ''}>${next.slice(5)}월 ›</button></div>
       </div>
       <p class="hint" style="margin:-4px 0 12px">지각 <b>${cnt}</b>회 · 가중치 합계 <b>${f1(tot)}</b>${miss ? ` · 정리 필요한 미체크 <b>${miss}</b>건` : ''}</p>
       <div class="mlist">
