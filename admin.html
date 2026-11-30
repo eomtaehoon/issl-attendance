@@ -152,6 +152,13 @@ h2 b{font-weight:800}
 .drow:first-child{border-top:none}
 .dreason{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:640px){.drow{grid-template-columns:56px auto 1fr auto}.dreason{display:none}.rqgrid{grid-template-columns:1fr}}
+/* ---- 인원 관리 ---- */
+.mbr-list{padding:4px 14px}
+.mbr{display:grid;grid-template-columns:90px 64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.mbr:first-child{border-top:none}
+.mbr-off .name{color:var(--muted)}
+.mbr-act{display:flex;gap:6px;justify-content:flex-end}
+@media (max-width:640px){.mbr{grid-template-columns:70px auto 1fr}.mbr .hint{grid-column:1/-1;order:3}.mbr-act{grid-column:1/-1;justify-content:flex-start}}
 /* ---- compact (전체 인원 한눈에) ---- */
 .hero-sm{grid-template-columns:auto minmax(0,1fr) auto;padding:16px 22px;gap:10px 24px}
 .hero-sm .hero-title{font-size:19px}
@@ -229,6 +236,7 @@ h2 b{font-weight:800}
         <button class="tab" data-t="week">주간</button>
         <button class="tab" data-t="month">월간</button>
         <button class="tab" data-t="req">요청<span class="cnt hidden" id="req-dot"></span></button>
+        <button class="tab" data-t="member">인원</button>
         <button class="tab" data-t="device">기기<span class="cnt hidden" id="pend-dot"></span></button>
         <button class="tab" data-t="except">예외</button>
         <button class="tab" data-t="log">거부 로그</button>
@@ -252,6 +260,7 @@ h2 b{font-weight:800}
     <section class="page hidden" id="t-week"></section>
     <section class="page hidden" id="t-month"></section>
     <section class="page hidden" id="t-req"></section>
+    <section class="page hidden" id="t-member"></section>
     <section class="page hidden" id="t-device"></section>
     <section class="page hidden" id="t-except"></section>
     <section class="page hidden" id="t-log"></section>
@@ -309,7 +318,7 @@ $('refresh').onclick = () => load();
 document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
   tab = b.dataset.t;
   document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('on', x === b));
-  ['today','week','month','req','device','except','log'].forEach(t => $('t-' + t).classList.toggle('hidden', t !== tab));
+  ['today','week','month','req','member','device','except','log'].forEach(t => $('t-' + t).classList.toggle('hidden', t !== tab));
 });
 
 function start() {
@@ -357,7 +366,7 @@ function donut(parts, total) {
   return `<svg viewBox="0 0 168 168"><circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="16"/>${segs}</svg>`;
 }
 
-function renderAll() { renderToday(); renderWeek(); renderMonth(); renderReq(); renderDevice(); renderExcept(); renderLog(); }
+function renderAll() { renderToday(); renderWeek(); renderMonth(); renderReq(); renderMember(); renderDevice(); renderExcept(); renderLog(); }
 
 let weekSort = 'name';
 function renderToday() {
@@ -524,6 +533,61 @@ function renderReq() {
         toast(dec === 'approve' ? '승인했어요. 예외에 등록됐어요' : '반려했어요'); load();
       } catch (e) {} finally { btn.disabled = false; }
     });
+  });
+}
+
+function renderMember() {
+  const M = D.members || [], on = M.filter(m => m.active), off = M.filter(m => !m.active);
+  const row = (m) => `
+    <div class="mbr ${m.active ? '' : 'mbr-off'}">
+      <span class="name">${esc(m.name)}</span>
+      <span class="mbr-st">${m.active ? '<span class="chip c-ok">사용</span>' : '<span class="chip c-ex">중지</span>'}</span>
+      <span class="hint">${m.devices ? `기기 ${m.devices}` : '기기 없음'}${m.pending ? ` · 승인 대기 ${m.pending}` : ''} · ${m.push ? '<b style="color:var(--blue)">알림 켜짐</b>' : '알림 꺼짐'}</span>
+      <span class="mbr-act">
+        ${m.active ? `<button class="btn sm" data-mop="disable" data-nm="${esc(m.name)}">사용 중지</button>`
+                   : `<button class="btn sm pri" data-mop="enable" data-nm="${esc(m.name)}">다시 사용</button>`}
+        <button class="btn sm danger" data-mop="delete" data-nm="${esc(m.name)}">삭제</button>
+      </span>
+    </div>`;
+  $('t-member').innerHTML = `
+    <div class="card" style="padding:22px">
+      <div class="sec-head"><div><p class="kicker">Add member</p><h2><b>인원</b> 추가</h2></div></div>
+      <div class="form" style="grid-template-columns:minmax(0,320px) max-content;justify-content:start">
+        <label class="field">이름 (출근부에 표시될 이름)<input class="in" id="mb-name" maxlength="20" placeholder="예: 지훈"></label>
+        <button class="btn pri" id="mb-add">추가</button>
+      </div>
+      <p class="err" id="mb-err" style="margin-top:8px"></p>
+      <p class="hint">추가하면 바로 폰 등록 화면의 이름 목록에 나타나요. 그다음 그 사람이 폰으로 등록하면 <b>기기</b> 탭에서 승인하면 돼요.</p>
+    </div>
+    <div class="band">
+      <div class="sec-head"><div><p class="kicker">Members · 사용 ${on.length}명${off.length ? ` · 중지 ${off.length}명` : ''}</p><h2><b>인원</b> 목록</h2></div>
+        <p class="hint"><b>사용 중지</b>: 졸업·휴학 등. 기록은 그대로 두고 출근 체크·집계·알림에서만 빠져요</p></div>
+      <div class="card mbr-list">${M.length ? on.concat(off).map(row).join('') : '<div class="empty">인원이 없어요</div>'}</div>
+      <p class="hint" style="margin-top:10px"><b>삭제</b>는 목록에서 아예 지우고 그 사람의 기기도 사용 해제해요. 지난 출근 기록은 시트에 남지만 화면 집계에서는 빠져요. 보통은 <b>사용 중지</b>를 권장해요. 이름을 바꾸려면 새 이름으로 추가한 뒤 이전 이름을 사용 중지하세요.</p>
+    </div>`;
+  $('mb-name').oninput = () => $('mb-err').textContent = '';
+  $('mb-name').onkeydown = (e) => { if (e.key === 'Enter') $('mb-add').click(); };
+  $('mb-add').onclick = async () => {
+    const name = $('mb-name').value.trim();
+    if (!name) { $('mb-err').textContent = '이름을 입력하세요'; return; }
+    $('mb-add').disabled = true;
+    try {
+      const r = await adminApi({ action: 'adminMember', op: 'add', name });
+      if (!r.ok) { $('mb-err').textContent = r.msg; return; }
+      toast(name + ' 추가했어요'); load();
+    } catch (e) {} finally { $('mb-add').disabled = false; }
+  };
+  document.querySelectorAll('#t-member [data-mop]').forEach(b => b.onclick = async () => {
+    const op = b.dataset.mop, nm = b.dataset.nm;
+    const ask = { disable: `${nm}님을 사용 중지할까요? 출근 체크·집계·알림에서 빠져요. 기록은 남아요.`,
+                  enable: `${nm}님을 다시 사용할까요?`,
+                  delete: `${nm}님을 목록에서 삭제할까요? 기기도 사용 해제돼요. 보통은 사용 중지를 권장해요.` }[op];
+    if (!confirm(ask)) return;
+    b.disabled = true;
+    try {
+      const r = await adminApi({ action: 'adminMember', op, name: nm });
+      toast(r.ok ? ({ disable: '사용 중지했어요', enable: '다시 사용해요', delete: '삭제했어요' })[op] : r.msg); load();
+    } catch (e) {} finally { b.disabled = false; }
   });
 }
 
