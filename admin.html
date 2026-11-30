@@ -291,7 +291,7 @@ async function api(body) {
 }
 async function adminApi(body) {
   const r = await api({ ...body, session: getSession() });
-  if (r.auth === false) { localStorage.removeItem(SKEY); showLogin(); throw new Error('세션 만료'); }
+  if (r.auth === false) { localStorage.removeItem(SKEY); localStorage.removeItem(ADKEY); showLogin(); throw new Error('세션 만료'); }
   return r;
 }
 
@@ -313,7 +313,7 @@ $('pw-btn').onclick = async () => {
   } catch (e) { $('pw-err').textContent = '서버에 연결할 수 없습니다'; }
   finally { $('pw-btn').disabled = false; }
 };
-$('logout').onclick = () => { localStorage.removeItem(SKEY); showLogin(); };
+$('logout').onclick = () => { localStorage.removeItem(SKEY); localStorage.removeItem(ADKEY); showLogin(); };
 $('refresh').onclick = () => load();
 
 document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
@@ -325,7 +325,60 @@ document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
 function start() {
   $('v-login').classList.add('hidden'); $('v-app').classList.remove('hidden');
   ['tabs','refresh','logout'].forEach(id => $(id).classList.remove('hidden'));
+  // 지난번 오늘·주간·월간 화면을 바로 보여주고(같은 날일 때만) 최신 값으로 갱신
+  try {
+    const c = JSON.parse(localStorage.getItem(ADKEY) || 'null');
+    if (c && c.today === new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())) {
+      D = c; weekStart = c.weekStart; month = c.month;
+      renderToday(); renderWeek(); renderMonth();
+    }
+  } catch (e) {}
   load();
+}
+const ADKEY = 'issl_admin_view';
+function saveAdminView(r) {
+  try {
+    const keep = ['today', 'todayDow', 'names', 'todayList', 'weekStart', 'week', 'month', 'monthly', 'startKey'];
+    const o = {}; keep.forEach(k => o[k] = r[k]);
+    localStorage.setItem(ADKEY, JSON.stringify(o));
+  } catch (e) {}
+}
+/* ---------- 주간·월간 이동: 본 주/달은 기억해 두고 바로 보여줌, 앞뒤 주/달은 미리 받아 둠 ---------- */
+const weekCache = {}, monthCache = {}, inflight = {};
+function shiftMonth(m, n) { let [y, mo] = m.split('-').map(Number); mo += n; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return y + '-' + String(mo).padStart(2, '0'); }
+function curWeek() { return addDays(D.today, -new Date(D.today).getUTCDay()); }
+function fetchPeriod(kind, key) {
+  const id = kind + key;
+  if (!inflight[id]) {
+    inflight[id] = adminApi(kind === 'week' ? { action: 'adminPeriod', kind, weekStart: key } : { action: 'adminPeriod', kind, month: key })
+      .then(r => { if (r && r.ok) { if (kind === 'week') weekCache[r.weekStart] = r.week; else monthCache[r.month] = r.monthly; } return r; })
+      .finally(() => { delete inflight[id]; });
+  }
+  return inflight[id];
+}
+function prefetchWeek(ws) { if (D && ws <= curWeek() && !weekCache[ws]) fetchPeriod('week', ws).catch(() => {}); }
+function prefetchMonth(m) { if (D && m <= D.today.slice(0, 7) && !monthCache[m]) fetchPeriod('month', m).catch(() => {}); }
+async function goWeek(ws) {
+  weekStart = ws;
+  if (weekCache[ws]) { D.week = weekCache[ws]; renderWeek(); }
+  else {
+    renderWeek(); document.querySelector('#t-week .board-wrap').style.opacity = '.35';
+    try { const r = await fetchPeriod('week', ws); if (!r.ok) return toast(r.msg || '불러오기 실패');
+      if (weekStart === r.weekStart) { D.week = r.week; renderWeek(); } }
+    catch (e) { if (e.message !== '세션 만료') toast('서버에 연결할 수 없습니다'); return; }
+  }
+  prefetchWeek(addDays(ws, -7)); prefetchWeek(addDays(ws, 7));
+}
+async function goMonth(m) {
+  month = m;
+  if (monthCache[m]) { D.monthly = monthCache[m]; renderMonth(); }
+  else {
+    renderMonth(); document.querySelector('#t-month .mlist').style.opacity = '.35';
+    try { const r = await fetchPeriod('month', m); if (!r.ok) return toast(r.msg || '불러오기 실패');
+      if (month === r.month) { D.monthly = r.monthly; renderMonth(); } }
+    catch (e) { if (e.message !== '세션 만료') toast('서버에 연결할 수 없습니다'); return; }
+  }
+  prefetchMonth(shiftMonth(m, -1)); prefetchMonth(shiftMonth(m, 1));
 }
 async function load() {
   $('refresh').disabled = true;
@@ -333,7 +386,11 @@ async function load() {
     const r = await adminApi({ action: 'adminData', weekStart, month });
     if (!r.ok) { toast(r.msg || '불러오기 실패'); return; }
     D = r; weekStart = r.weekStart; month = r.month;
-    renderAll();
+    for (const k in weekCache) delete weekCache[k];
+    for (const k in monthCache) delete monthCache[k];
+    weekCache[r.weekStart] = r.week; monthCache[r.month] = r.monthly;
+    renderAll(); saveAdminView(r);
+    prefetchWeek(addDays(r.weekStart, -7)); prefetchMonth(shiftMonth(r.month, -1));
   } catch (e) { if (e.message !== '세션 만료') toast('서버에 연결할 수 없습니다'); }
   finally { $('refresh').disabled = false; }
 }
@@ -430,9 +487,9 @@ function renderWeek() {
       </div>`).join('')}
     </div></div>
     <div class="legend"><span><span class="dot" style="background:var(--ok)"></span>정상</span><span><span class="dot" style="background:var(--bad)"></span>지각 (숫자 = 가중치)</span><span><span class="dot" style="background:var(--warn)"></span>미체크</span><span><span class="dot" style="background:var(--muted)"></span>휴일·P·출장·Fab</span><span><b class="star">★</b> 늦퇴 적용 (기준 12:05)</span></div>`;
-  $('wk-prev').onclick = () => { weekStart = addDays(weekStart, -7); load(); };
-  $('wk-next').onclick = () => { weekStart = addDays(weekStart, 7); load(); };
-  $('wk-now').onclick = () => { weekStart = ''; load(); };
+  $('wk-prev').onclick = () => goWeek(addDays(weekStart, -7));
+  $('wk-next').onclick = () => goWeek(addDays(weekStart, 7));
+  $('wk-now').onclick = () => goWeek(curWeek());
   $('ws-name').onclick = () => { weekSort = 'name'; renderWeek(); };
   $('ws-weight').onclick = () => { weekSort = 'weight'; renderWeek(); };
 }
@@ -462,8 +519,8 @@ function renderMonth() {
         </div>`).join('')}
       </div>
     </div>`;
-  $('mo-prev').onclick = () => { month = prev; load(); };
-  $('mo-next').onclick = () => { month = next; load(); };
+  $('mo-prev').onclick = () => goMonth(prev);
+  $('mo-next').onclick = () => goMonth(next);
 }
 
 function rqRange(q) { return md(q.from) + (q.to && q.to !== q.from ? ' – ' + md(q.to) : '') + (q.time ? ' · ' + q.time : ''); }
