@@ -412,6 +412,12 @@ function go(t) {
   showTab(t);
 }
 window.addEventListener('popstate', () => { if (!$('v-main').classList.contains('hidden')) showTab(tabFromHash()); });
+/* 요청 결과 알림에서 #request 로 열리면 그 탭 + 최신 내용 */
+window.addEventListener('hashchange', () => {
+  if ($('v-main').classList.contains('hidden')) return;
+  const t = tabFromHash(); if (t !== curTab) showTab(t);
+  if (t === 'request') { lastRefresh = 0; refreshIfStale(); }
+});
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 /* 키보드가 올라오면 탭 바를 숨김 (iOS·Android 공통) */
 document.addEventListener('focusin', e => { if (e.target.matches('input:not([type=file]),textarea,select')) document.body.classList.add('kb'); });

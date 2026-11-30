@@ -169,6 +169,8 @@ h2 b{font-weight:800}
 .dlg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .dlg-act{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
 @media (max-width:520px){.dlg-grid{grid-template-columns:1fr}.dlg-wrap{align-items:flex-end;padding:0}.dlg{border-radius:20px 20px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
+.syswarn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad);font-size:var(--cap)}
+.syswarn b{font-weight:700}.syswarn .sp{flex:1;min-width:160px}
 .teambar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tf{font-family:inherit;font-size:var(--cap);font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer}
 .tf span{color:var(--muted);font-weight:500;margin-left:2px}
@@ -263,7 +265,7 @@ h2 b{font-weight:800}
         <button class="tab" data-t="member">인원</button>
         <button class="tab" data-t="device">기기<span class="cnt hidden" id="pend-dot"></span></button>
         <button class="tab" data-t="except">예외</button>
-        <button class="tab" data-t="log">거부 로그</button>
+        <button class="tab" data-t="log">로그</button>
       </nav>
       <a class="btn sm" id="to-app" href="./" style="display:inline-flex;align-items:center;text-decoration:none">출근 화면</a>
       <button class="btn sm hidden" id="refresh">새로고침</button>
@@ -281,6 +283,7 @@ h2 b{font-weight:800}
   </section>
 
   <div id="v-app" class="hidden">
+    <div class="syswarn hidden" id="syswarn"></div>
     <div class="teambar" id="teambar"></div>
     <section class="page" id="t-today"></section>
     <section class="page hidden" id="t-week"></section>
@@ -363,6 +366,11 @@ document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
   ['today','week','month','req','member','device','except','log'].forEach(t => $('t-' + t).classList.toggle('hidden', t !== tab));
   renderTeamBar();
 });
+
+/* 알림에서 admin.html#req 로 열면 해당 탭으로 */
+function tabFromHash() { const b = document.querySelector('#tabs .tab[data-t="' + location.hash.slice(1) + '"]'); if (b) b.click(); }
+window.addEventListener('hashchange', () => { tabFromHash(); if (getSession()) load(); });
+tabFromHash();
 
 /* ---------- 칸 눌러서 그날 기록 바로 수정 ---------- */
 let dlgCtx = null;
@@ -547,7 +555,19 @@ function donut(parts, total) {
   return `<svg viewBox="0 0 168 168"><circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="16"/>${segs}</svg>`;
 }
 
-function renderAll() { renderToday(); renderWeek(); renderMonth(); renderReq(); renderMember(); renderDevice(); renderExcept(); renderLog(); }
+const ERR_ACK = 'issl_admin_err_ack';
+function renderSys() {
+  const E = D.errors || [], box = $('syswarn');
+  let ack = ''; try { ack = localStorage.getItem(ERR_ACK) || ''; } catch (e) {}
+  const fresh = E.filter(x => x.at > ack);
+  if (!fresh.length) { box.classList.add('hidden'); return; }
+  box.innerHTML = `<span class="sp"><b>자동 작업 오류 ${fresh.length}건</b> · 최근: ${esc(fresh[0].at)} ${esc(fresh[0].where)} — ${esc(fresh[0].msg)}</span>
+    <button class="btn sm" id="sys-more">자세히</button><button class="btn sm" id="sys-ack">확인</button>`;
+  box.classList.remove('hidden');
+  $('sys-more').onclick = () => document.querySelector('#tabs .tab[data-t="log"]').click();
+  $('sys-ack').onclick = () => { try { localStorage.setItem(ERR_ACK, E[0].at); } catch (e) {} box.classList.add('hidden'); };
+}
+function renderAll() { renderSys(); renderToday(); renderWeek(); renderMonth(); renderReq(); renderMember(); renderDevice(); renderExcept(); renderLog(); }
 
 let weekSort = 'name';
 function renderToday() {
@@ -923,7 +943,15 @@ function renderLog() {
       <div class="card lrow">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="name">${esc(x.name)}</span><span class="chip ${x.result === '발송' ? 'c-ok' : 'c-late'}">${esc(x.result)}</span><span class="chip c-tint">${esc(x.channel)}</span><span class="hint num">${esc(x.at)}</span></div>
         <span class="hint">${esc(x.why)}</span>
-      </div>`).join('')}</div>` : '<div class="band empty">보낸 알림이 없어요</div>'}`;
+      </div>`).join('')}</div>` : '<div class="band empty">보낸 알림이 없어요</div>'}
+    <div class="sec-head" style="margin-top:10px"><div><p class="kicker">System</p><h2><b>백업</b> · 오류</h2></div>
+      <p class="hint">매주 월요일 04시 백업(최근 12개) · 증빙은 승인 1년 · 반려 90일 뒤 정리 · 오류는 메일로도 알림</p></div>
+    <div class="card lrow"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="name">최근 백업</span><span class="hint num">${esc(D.lastBackup || '아직 없음')}</span></div></div>
+    ${(D.errors || []).length ? `<div style="display:grid;gap:8px;margin-top:8px">${D.errors.map(x => `
+      <div class="card lrow">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="chip c-late">${esc(x.where)}</span><span class="hint num">${esc(x.at)}</span></div>
+        <span class="hint">${esc(x.msg)}</span>
+      </div>`).join('')}</div>` : '<div class="band empty" style="margin-top:8px">최근 7일 오류가 없어요</div>'}`;
 }
 
 if (!API_URL || API_URL.startsWith('PASTE')) { document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c4453c;color:#fff;padding:10px;text-align:center;font-size:13px">config.js의 API_URL을 설정해주세요</div>'); }
