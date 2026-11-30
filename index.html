@@ -109,7 +109,6 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
 .sbtn{font-family:inherit;font-size:13px;font-weight:700;height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;white-space:nowrap}
 .sbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .sbtn:disabled{opacity:.5}
-.email-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}
 .lnk{background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit}
 .foot{text-align:center}.foot a{color:var(--muted);font-size:12px}
 </style>
@@ -208,11 +207,8 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
         <div><div class="kv-v">푸시 알림</div><div class="kv-l" id="nt-push-st">확인 중…</div></div>
         <button class="sbtn" id="nt-push-btn">켜기</button>
       </div>
-      <div class="nt-row" style="display:block">
-        <div class="kv-v">이메일 알림 <span class="kv-l">(푸시를 못 받을 때 대신 보내요)</span></div>
-        <div class="email-row"><input type="email" id="nt-email" placeholder="name@seoultech.ac.kr" autocomplete="email"><button class="sbtn" id="nt-email-btn">저장</button></div>
-        <p class="ferr" id="nt-err"></p>
-      </div>
+      <p class="ferr" id="nt-err"></p>
+
     </div>
   </section>
 
@@ -224,7 +220,7 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
 const API_URL = 'https://script.google.com/macros/s/AKfycbxN0tqmXPsHsPuCXG9JrUFEmof-K3O3tPx6bekCCItgJWaLAPopCsNjADhXqctFy5up/exec';
 /* ========================================================= */
 
-/* ===== 푸시 알림 (선택): Firebase 설정값. 비워두면 이메일 알림만 써요 ===== */
+/* ===== 푸시 알림: Firebase 설정값 (firebase-messaging-sw.js에도 같은 값) ===== */
 const FIREBASE_CONFIG = { apiKey: '', authDomain: '', projectId: '', messagingSenderId: '', appId: '' };
 const VAPID_KEY = '';
 /* ========================================================================= */
@@ -406,7 +402,7 @@ let pushOn = false;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 function pushSupport() {
-  if (!FIREBASE_CONFIG.apiKey || !VAPID_KEY) return { ok: false, why: '관리자가 푸시를 아직 설정하지 않았어요. 이메일로 받을 수 있어요' };
+  if (!FIREBASE_CONFIG.apiKey || !VAPID_KEY) return { ok: false, why: '관리자가 푸시 알림을 아직 설정하지 않았어요' };
   if (isIOS && !standalone) return { ok: false, why: 'iPhone은 홈 화면에 추가한 앱에서만 켤 수 있어요 (iOS 16.4 이상)' };
   if (!('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window)) return { ok: false, why: '이 브라우저는 푸시 알림을 지원하지 않아요' };
   if (Notification.permission === 'denied') return { ok: false, why: '알림이 차단돼 있어요. 폰 설정에서 이 앱의 알림을 허용해 주세요' };
@@ -420,7 +416,6 @@ function renderNotify(n) {
   $('nt-push-btn').textContent = pushOn ? '끄기' : '켜기';
   $('nt-push-btn').classList.toggle('on', !pushOn && sup.ok);
   $('nt-push-btn').disabled = !pushOn && !sup.ok;
-  if (document.activeElement !== $('nt-email')) $('nt-email').value = n.email || '';
 }
 async function fcmToken() {
   const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
@@ -433,7 +428,7 @@ $('nt-push-btn').onclick = async () => {
   try {
     if (pushOn) {
       const r = await api({ action: 'pushRegister', token: localStorage.getItem(TOKEN_KEY), pushToken: 'x'.repeat(20), off: true });
-      if (r.ok) { msg('푸시 알림을 껐어요', 'info'); renderNotify({ push: false, email: $('nt-email').value }); }
+      if (r.ok) { msg('푸시 알림을 껐어요', 'info'); renderNotify({ push: false }); }
       return;
     }
     const perm = await Notification.requestPermission();
@@ -441,23 +436,10 @@ $('nt-push-btn').onclick = async () => {
     const pt = await fcmToken();
     const r = await api({ action: 'pushRegister', token: localStorage.getItem(TOKEN_KEY), pushToken: pt });
     if (!r.ok) { $('nt-err').textContent = r.msg; return; }
-    msg('푸시 알림을 켰어요', 'ok'); renderNotify({ push: true, email: $('nt-email').value });
+    msg('푸시 알림을 켰어요', 'ok'); renderNotify({ push: true });
   } catch (e) { $('nt-err').textContent = '알림을 켜지 못했어요. 잠시 후 다시 시도하세요'; }
-  finally { $('nt-push-btn').disabled = false; renderNotify({ push: pushOn, email: $('nt-email').value }); }
+  finally { $('nt-push-btn').disabled = false; renderNotify({ push: pushOn }); }
 };
-$('nt-email').oninput = () => $('nt-err').textContent = '';
-$('nt-email-btn').onclick = async () => {
-  const email = $('nt-email').value.trim();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('nt-err').textContent = '이메일 형식을 확인하세요'; return; }
-  $('nt-email-btn').disabled = true;
-  try {
-    const r = await api({ action: 'mySettings', token: localStorage.getItem(TOKEN_KEY), email });
-    if (!r.ok) { $('nt-err').textContent = r.msg; return; }
-    msg(email ? '알림 이메일을 저장했어요' : '이메일 알림을 껐어요', 'ok');
-  } catch (e) { $('nt-err').textContent = '저장하지 못했어요'; }
-  finally { $('nt-email-btn').disabled = false; }
-};
-
 $('my-prev').onclick = () => loadMine(addMonth(myMonth, -1));
 $('my-next').onclick = () => { if (myMonth < myToday.slice(0, 7)) loadMine(addMonth(myMonth, 1)); };
 $('my-now').onclick = () => loadMine('');
