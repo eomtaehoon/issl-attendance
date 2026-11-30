@@ -4,11 +4,11 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-com
 
 /* ===== index.html의 FIREBASE_CONFIG와 같은 값을 붙여넣으세요 ===== */
 const FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  messagingSenderId: '',
-  appId: ''
+  apiKey: 'AIzaSyB3GPAhGw7PyIe8tvzFtHtTBUGb7xG6x0k',
+  authDomain: 'i-attendance-43ca3.firebaseapp.com',
+  projectId: 'i-attendance-43ca3',
+  messagingSenderId: '1006416266741',
+  appId: '1:1006416266741:web:59514e923d4e3a06574cbc'
 };
 /* ================================================================ */
 
