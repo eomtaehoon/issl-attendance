@@ -303,17 +303,52 @@ function renderToday(name, t) {
 let myMonth = '', myToday = '';
 function addMonth(m, n) { let [y, mo] = m.split('-').map(Number); mo += n; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return y + '-' + String(mo).padStart(2, '0'); }
 function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-async function loadMine(month) {
-  const token = localStorage.getItem(TOKEN_KEY);
+/* 내 출근부: 월별 응답을 기억해 두고(폰에도 저장) 누르는 즉시 보여준 뒤, 서버 값으로 조용히 갱신.
+   이전 달은 미리 받아 둬서 ‹ 를 눌러도 기다리지 않아요. */
+const MINE_KEY = 'issl_att_mine';
+let mineCache = {}; try { mineCache = JSON.parse(localStorage.getItem(MINE_KEY) || '{}') || {}; } catch (e) { mineCache = {}; }
+let mineWant = '';
+function saveMine() {
   try {
-    const r = await api({ action: 'myRecords', token, month: month || '' });
+    const o = {}; Object.keys(mineCache).filter(k => /^\d{4}-\d{2}$/.test(k)).sort().slice(-6).forEach(k => o[k] = mineCache[k]);
+    o.__today = mineCache.__today; localStorage.setItem(MINE_KEY, JSON.stringify(o));
+  } catch (e) {}
+}
+async function fetchMine(month) {
+  const r = await api({ action: 'myRecords', token: localStorage.getItem(TOKEN_KEY), month: month || '' });
+  if (r && r.ok) { mineCache[r.month] = { ...r, requests: undefined, notify: undefined }; mineCache.__today = r.today; saveMine(); }
+  return r;
+}
+function prefetchPrev(r) {
+  const prev = addMonth(r.month, -1);
+  if (mineCache[prev] || (r.startKey && prev < r.startKey.slice(0, 7))) return;
+  fetchMine(prev).catch(() => {});
+}
+async function loadMine(month) {
+  const today = myToday || mineCache.__today || '';
+  const want = month || (today ? today.slice(0, 7) : '');
+  mineWant = want;
+  if (want) {
+    myMonth = want;                                   // 연속으로 눌러도 바로 다음 달로 넘어가게
+    const hit = mineCache[want];
+    if (hit) { myToday = myToday || hit.today; renderMine(hit); }
+    else {
+      const [y, m] = want.split('-').map(Number);
+      $('my-title').textContent = today && want === today.slice(0, 7) ? '이번 달' : `${y}년 ${m}월`;
+      $('my-cal').style.opacity = $('my-list').style.opacity = document.querySelector('#my .mstats').style.opacity = '.35';
+    }
+  }
+  try {
+    const r = await fetchMine(want);
     if (!r.ok) return;
-    myMonth = r.month; myToday = r.today;
-    renderMine(r); renderRequests(r.requests); renderNotify(r.notify);
+    myToday = r.today;
+    renderRequests(r.requests); renderNotify(r.notify);
     if (!$('rq-from').value) $('rq-from').value = r.today;
+    if (!mineWant || r.month === mineWant) { myMonth = r.month; renderMine(r); prefetchPrev(r); }
   } catch (e) { /* 출근부 로딩 실패는 체크 기능에 영향 없음 */ }
 }
 function renderMine(r) {
+  $('my-cal').style.opacity = $('my-list').style.opacity = document.querySelector('#my .mstats').style.opacity = '';
   const [y, m] = r.month.split('-').map(Number);
   const isNow = r.month === r.today.slice(0, 7);
   $('my-title').textContent = isNow ? '이번 달' : `${y}년 ${m}월`;
@@ -465,7 +500,7 @@ $('nt-push-btn').onclick = async () => {
   finally { $('nt-push-btn').disabled = false; renderNotify({ push: pushOn }); }
 };
 $('my-prev').onclick = () => loadMine(addMonth(myMonth, -1));
-$('my-next').onclick = () => { if (myMonth < myToday.slice(0, 7)) loadMine(addMonth(myMonth, 1)); };
+$('my-next').onclick = () => { if (myToday && myMonth < myToday.slice(0, 7)) loadMine(addMonth(myMonth, 1)); };
 $('my-now').onclick = () => loadMine('');
 
 async function loadNames() {
@@ -483,7 +518,7 @@ async function init() {
   loadMine('');   // 내 출근부를 상태 확인과 동시에 불러와요 (승인 전이면 서버가 거절하고 아무것도 그리지 않음)
   try {
     const r = await api({ action: 'status', token });
-    if (r.unknown) { localStorage.removeItem(TOKEN_KEY); show('v-register'); loadNames(); return; }
+    if (r.unknown) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(MINE_KEY); show('v-register'); loadNames(); return; }
     if (!r.approved) { $('p-name').textContent = r.name; show('v-pending'); return; }
     show('v-main'); renderToday(r.name, r.today); gpsWarm(true);
   } catch (e) { msg('서버에 연결할 수 없습니다: ' + e.message, 'err'); }
@@ -510,7 +545,7 @@ async function doCheck(type) {
     const c = await getPosition();
     const r = await api({ action: 'check', type, token, lat: c.latitude, lng: c.longitude,
                           acc: c.accuracy, ua: navigator.userAgent });
-    if (r.unknown) { localStorage.removeItem(TOKEN_KEY); return init(); }
+    if (r.unknown) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(MINE_KEY); return init(); }
     msg(r.msg, r.ok ? (r.dup ? 'info' : 'ok') : 'err');
     if (r.today) renderToday($('m-name').textContent, r.today);
     if (r.ok && !r.dup) loadMine(myMonth);
@@ -525,7 +560,7 @@ $('b-out').onclick = () => {
 $('reset').onclick = (e) => {
   e.preventDefault();
   if (confirm('이 기기의 등록을 해제할까요? 다시 쓰려면 재등록과 관리자 승인이 필요합니다.')) {
-    localStorage.removeItem(TOKEN_KEY); location.reload();
+    localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(MINE_KEY); location.reload();
   }
 };
 
