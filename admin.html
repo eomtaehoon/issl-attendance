@@ -241,6 +241,7 @@ h2 b{font-weight:800}
         <button class="tab" data-t="except">예외</button>
         <button class="tab" data-t="log">거부 로그</button>
       </nav>
+      <a class="btn sm" id="to-app" href="./" style="display:inline-flex;align-items:center;text-decoration:none">출근 화면</a>
       <button class="btn sm hidden" id="refresh">새로고침</button>
       <button class="btn sm hidden" id="logout">로그아웃</button>
     </div>
@@ -391,6 +392,7 @@ function renderToday() {
         <div><div class="s-l"><span class="dot" style="background:rgba(255,255,255,.45)"></span>제외</div><div class="s-v">${c.ex}</div></div>
       </div>
     </div>
+    ${D.startKey && D.startKey > D.today ? `<p class="hint" style="margin:0">설정 시트의 <b>시작일</b>이 ${esc(md(D.startKey))}이라 그 전 출근 체크는 출근부에 집계되지 않아요. 지금부터 보려면 시작일을 오늘이나 그 이전 날짜로 바꾸세요.</p>` : ''}
     <div>
       <div class="sec-head"><div><p class="kicker">Members · ${total}명</p><h2><b>전체 인원</b> 오늘 현황</h2></div><p class="hint">지각 → 출근 전 → 정상 → 제외 순</p></div>
       <div class="tiles">${sorted.map(x => { const r = x.rec, k = kind(r); return `

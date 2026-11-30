@@ -110,7 +110,7 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
 .sbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .sbtn:disabled{opacity:.5}
 .lnk{background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit}
-.foot{text-align:center}.foot a{color:var(--muted);font-size:12px}
+.foot{text-align:center}.foot a{color:var(--muted);font-size:12px}.foot .dotsep{color:var(--muted);font-size:12px;margin:0 8px}
 </style>
 </head>
 <body>
@@ -173,6 +173,7 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
         <div class="mstat late"><div class="l">가중치 합</div><div class="v" id="my-sum">-</div></div>
         <div class="mstat wait"><div class="l">미체크</div><div class="v" id="my-miss">-</div></div>
       </div>
+      <div class="note hidden" id="my-start" style="margin-bottom:10px"></div>
       <div class="cal" id="my-cal"></div>
       <div class="lg"><span><i style="background:var(--ok)"></i>정상</span><span><i style="background:var(--bad)"></i>지각 (가중치)</span><span><i style="background:var(--warn)"></i>미체크</span><span><i style="background:var(--muted)"></i>휴일·P·출장·Fab</span><span><b style="color:var(--blue)">★</b> 늦퇴 적용</span></div>
       <div class="llist" id="my-list"></div>
@@ -212,7 +213,7 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
     </div>
   </section>
 
-  <div class="foot"><a href="#" id="reset">이 기기 등록 해제</a></div>
+  <div class="foot"><a href="admin.html" id="to-admin">관리자 페이지</a><span class="dotsep">·</span><a href="#" id="reset">이 기기 등록 해제</a></div>
 </main>
 
 <script src="config.js"></script>
@@ -247,7 +248,28 @@ async function api(body) {
   return res.json();
 }
 
+/* 위치 미리 잡기: 출근 화면이 열려 있는 동안 GPS를 켜 두고, 버튼을 누르면 20초 안의 최신 위치를 바로 사용 */
+let gpsWatch = null, lastFix = null;
+function gpsWarm(on) {
+  if (!navigator.geolocation || !navigator.geolocation.watchPosition) return;
+  if (on && gpsWatch == null && document.visibilityState !== 'hidden') {
+    try {
+      gpsWatch = navigator.geolocation.watchPosition(
+        p => { lastFix = { c: p.coords, t: Date.now() }; }, () => {},
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    } catch (e) { gpsWatch = null; }
+  } else if (!on && gpsWatch != null) {
+    try { navigator.geolocation.clearWatch(gpsWatch); } catch (e) {}
+    gpsWatch = null;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if ($('v-main').classList.contains('hidden')) return;
+  gpsWarm(document.visibilityState !== 'hidden');
+});
+function freshEnough(f) { return f && Date.now() - f.t < 20000 && f.c.accuracy <= 50; }
 function getPosition() {
+  if (freshEnough(lastFix)) return Promise.resolve(lastFix.c);
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error('이 브라우저는 위치 기능을 지원하지 않습니다'));
     navigator.geolocation.getCurrentPosition(
@@ -298,6 +320,9 @@ function renderMine(r) {
   $('my-now').classList.toggle('on', isNow);
   $('my-next').disabled = isNow;
   $('my-cnt').textContent = r.summary.count + '회';
+  const pre = r.startKey && r.startKey > r.today;
+  $('my-start').classList.toggle('hidden', !pre);
+  if (pre) $('my-start').textContent = `출근부 집계는 ${r.startKey.slice(5).replace('-', '.')}부터 시작돼요. 그 전 출근 체크는 테스트로 기록만 남고 출근부에는 반영되지 않아요.`;
   $('my-sum').textContent = Number(r.summary.sum).toFixed(1);
   $('my-miss').textContent = r.summary.missing + '일';
   const byKey = {}; r.days.forEach(d => byKey[d.key] = d);
@@ -455,11 +480,12 @@ async function init() {
   if (!API_URL || API_URL.startsWith('PASTE')) { msg('config.js의 API_URL을 설정해주세요', 'err'); return; }
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) { show('v-register'); loadNames(); return; }
+  loadMine('');   // 내 출근부를 상태 확인과 동시에 불러와요 (승인 전이면 서버가 거절하고 아무것도 그리지 않음)
   try {
     const r = await api({ action: 'status', token });
     if (r.unknown) { localStorage.removeItem(TOKEN_KEY); show('v-register'); loadNames(); return; }
     if (!r.approved) { $('p-name').textContent = r.name; show('v-pending'); return; }
-    show('v-main'); renderToday(r.name, r.today); loadMine('');
+    show('v-main'); renderToday(r.name, r.today); gpsWarm(true);
   } catch (e) { msg('서버에 연결할 수 없습니다: ' + e.message, 'err'); }
 }
 
