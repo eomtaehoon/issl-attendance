@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ISSL 출근">
+<meta name="theme-color" content="#222a3a">
+<title>ISSL 출근 체크</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--blue:#1f5ad6;--blue-d:#1749b3;--sky:#9fc3ff;--tint:#eaf2ff;--navy:#222a3a;
+  --fg:#1f1e1d;--muted:#6b6a68;--bg:#ffffff;--page:#f6f5f2;--line:#e7e5e1;--ok:#2f8f5b;--warn:#c98a1b;--bad:#c4453c;--r:18px}
+@media (prefers-color-scheme:dark){:root{--fg:#ececec;--muted:#a3a3a0;--bg:#262624;--page:#1f1e1d;--line:#3a3936;--tint:rgba(77,141,255,.16)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--fg);font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  font-size:14px;line-height:1.6;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+.hero{background:var(--navy);background-image:radial-gradient(120% 140% at 100% 0%,rgba(77,141,255,.32),transparent 55%);color:#fff;
+  padding:22px 22px 26px;padding-top:calc(22px + env(safe-area-inset-top));border-radius:0 0 26px 26px}
+.kicker{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sky);margin:0}
+.clock{font-size:44px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:6px}
+.hero-sub{color:rgba(255,255,255,.65);font-size:12.5px;margin-top:2px}
+main{padding:18px 16px 40px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.05)}
+h2{font-size:19px;font-weight:300;letter-spacing:-.03em;margin:2px 0 0}h2 b{font-weight:800}
+.ck{color:var(--blue)}
+.muted{color:var(--muted);font-size:12.5px;margin:0}
+.muted b{color:var(--fg)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.big{font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1;color:var(--blue)}
+.big.bad{color:var(--bad)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding-top:12px;margin-top:12px;border-top:1px dashed var(--line)}
+.kv-l{font-size:12.5px;color:var(--muted)}.kv-v{font-weight:700;font-variant-numeric:tabular-nums}
+.chip{font-size:12.5px;font-weight:600;padding:3px 12px;border-radius:999px;white-space:nowrap}
+.c-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.c-late{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.c-wait{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.c-ex{background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--muted)}
+.c-tint{background:var(--tint);color:var(--blue)}
+.btns{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.act{border:none;border-radius:20px;font-size:20px;font-weight:800;letter-spacing:-.02em;padding:26px 0;cursor:pointer;transition:transform .1s,filter .15s}
+.act:active{transform:scale(.98)}
+.act:disabled{opacity:.45}
+.act.in{background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(31,90,214,.28)}
+.act.in:hover{background:var(--blue-d)}
+.act.out{background:var(--bg);color:var(--fg);border:1px solid var(--line)}
+.act small{display:block;font-size:11.5px;font-weight:500;opacity:.8;margin-top:2px;letter-spacing:0}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:12px}
+select,input{font-size:16px;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);width:100%}
+select:focus,input:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);border-color:var(--blue)}
+.pri{width:100%;height:46px;margin-top:16px;border:none;border-radius:999px;background:var(--blue);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.pri:hover{background:var(--blue-d)}.pri:disabled{opacity:.5}
+.msg{white-space:pre-line;font-size:13.5px;font-weight:500;padding:12px 16px;border-radius:16px;display:none}
+.msg.ok{display:block;background:color-mix(in srgb,var(--ok) 12%,var(--bg));color:var(--ok)}
+.msg.err{display:block;background:color-mix(in srgb,var(--bad) 12%,var(--bg));color:var(--bad)}
+.msg.info{display:block;background:var(--tint);color:var(--blue)}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--fg) 4%,transparent);font-size:12.5px;color:var(--muted)}
+.note b{color:var(--fg)}
+.hidden{display:none!important}
+.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:12px}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--fg) 6%,transparent);gap:2px}
+.seg button{font-family:inherit;font-size:12.5px;font-weight:600;border:none;background:none;color:var(--muted);padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--bg);color:var(--blue);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.seg button:disabled{opacity:.35;cursor:default}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.mstat{border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.mstat .l{font-size:11.5px;color:var(--muted)}.mstat .v{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+.mstat.late .v{color:var(--bad)}.mstat.wait .v{color:var(--warn)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal .h:first-child{color:var(--bad)}
+.cd{border-radius:10px;min-height:52px;padding:4px 2px;text-align:center;background:color-mix(in srgb,var(--fg) 4%,transparent);display:flex;flex-direction:column;align-items:center;gap:1px}
+.cd .n{font-size:11px;color:var(--muted);font-weight:600;line-height:1.3}
+.cd .t{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+.cd .w{font-size:10.5px;font-weight:700;line-height:1.2}
+.cd.ok{background:color-mix(in srgb,var(--ok) 10%,transparent)}.cd.ok .t{color:var(--ok)}
+.cd.late{background:color-mix(in srgb,var(--bad) 12%,transparent)}.cd.late .t,.cd.late .w{color:var(--bad)}
+.cd.wait{background:color-mix(in srgb,var(--warn) 14%,transparent)}.cd.wait .t{color:var(--warn)}
+.cd.ex .t{color:var(--muted);font-weight:600;font-size:11px}
+.cd.none{background:none}
+.cd.today{box-shadow:inset 0 0 0 2px var(--blue)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:10px}
+.lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+.llist{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 7%,transparent);font-size:13px}
+.li b{font-variant-numeric:tabular-nums}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds button{font-family:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:7px 13px;border-radius:999px;cursor:pointer}
+.kinds button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.two input{min-width:0;padding:0 10px;font-size:15px}
+textarea{font-family:inherit;font-size:16px;padding:10px 16px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--fg);width:100%;min-height:76px;resize:vertical}
+textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);border-color:var(--blue)}
+.file{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1.5px dashed var(--line);border-radius:16px;cursor:pointer;color:var(--muted);font-size:13px;position:relative}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.file.has{border-style:solid;border-color:var(--blue);color:var(--fg);background:var(--tint)}
+.file img{width:44px;height:44px;object-fit:cover;border-radius:10px}
+.ferr{font-size:12.5px;color:var(--bad);min-height:17px;margin:6px 0 0}
+.rq{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);font-size:13px}
+.rq-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rq-sub{color:var(--muted);font-size:12px}
+.rq-note{font-size:12px;color:var(--bad)}
+.nt-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}
+.nt-row:first-of-type{border-top:none}
+.sbtn{font-family:inherit;font-size:13px;font-weight:700;height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;white-space:nowrap}
+.sbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.sbtn:disabled{opacity:.5}
+.email-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}
+.lnk{background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit}
+.foot{text-align:center}.foot a{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <p class="kicker">ISSL · Attendance</p>
+  <div class="clock" id="clock">--:--:--</div>
+  <div class="hero-sub" id="hero-sub">연구실 · 측정실 출근 체크</div>
+</header>
+<main>
+  <div id="msg" class="msg"></div>
+
+  <!-- 1) 미등록: 기기 등록 -->
+  <section id="v-register" class="card hidden">
+    <p class="kicker ck">First time</p>
+    <h2><b>기기</b> 등록</h2>
+    <p class="muted" style="margin-top:6px">처음 한 번만 해요. <b>연구실/측정실 안에서</b> 관리자에게 받은 등록코드로 등록하세요.
+      iPhone은 먼저 <b>공유 → 홈 화면에 추가</b>를 한 뒤, 홈 화면 아이콘으로 열어서 등록하세요.</p>
+    <label class="field">이름<select id="r-name"><option value="">불러오는 중…</option></select></label>
+    <label class="field">등록코드<input id="r-code" inputmode="numeric" placeholder="6자리 숫자"></label>
+    <button class="pri" id="r-btn">위치 확인 후 등록</button>
+  </section>
+
+  <!-- 2) 승인 대기 -->
+  <section id="v-pending" class="card hidden">
+    <p class="kicker ck">Pending</p>
+    <h2><b id="p-name"></b> 님</h2>
+    <p class="muted" style="margin-top:6px">관리자 승인 대기 중이에요. 승인되면 새로고침하세요.</p>
+    <button class="pri" onclick="location.reload()">새로고침</button>
+  </section>
+
+  <!-- 3) 사용 -->
+  <section id="v-main" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="row">
+        <div><p class="kicker ck" id="m-date"></p><h2><b id="m-name"></b> 님</h2></div>
+        <span id="t-status"></span>
+      </div>
+      <div class="row" style="margin-top:14px;align-items:flex-end">
+        <div><div class="kv-l">오늘 출근</div><div class="big" id="t-in">-</div></div>
+        <div style="text-align:right"><div class="kv-l">기준 시각</div><div class="kv-v" style="font-size:18px" id="t-base">-</div></div>
+      </div>
+      <div class="kv">
+        <div><div class="kv-l">퇴근 (늦퇴용)</div><div class="kv-v" id="t-out">-</div></div>
+        <div><div class="kv-l">위치</div><div class="kv-v">연구실 · 측정실</div></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="act in" id="b-in">출근<small>위치 확인 후 기록</small></button>
+      <button class="act out" id="b-out">퇴근<small>늦퇴일 때만</small></button>
+    </div>
+    <div class="note"><span>ⓘ</span><span>버튼을 누르면 현재 위치를 확인해요. 위치 권한은 "허용"으로 해주세요.
+      퇴근 체크는 <b>늦퇴(02:00 이후)일 때만</b> 하면 됩니다. 나갈 때 연구실/측정실 안에서 누르면 다음 평일 기준이 12:05로 바뀝니다.</span></div>
+    <div class="card" id="my">
+      <div class="sec-h">
+        <div><p class="kicker ck">My record</p><h2><b id="my-title">이번 달</b> 출근부</h2></div>
+        <div class="seg"><button id="my-prev" aria-label="이전 달">‹</button><button id="my-now" class="on">이번 달</button><button id="my-next" aria-label="다음 달">›</button></div>
+      </div>
+      <div class="mstats">
+        <div class="mstat late"><div class="l">지각</div><div class="v" id="my-cnt">-</div></div>
+        <div class="mstat late"><div class="l">가중치 합</div><div class="v" id="my-sum">-</div></div>
+        <div class="mstat wait"><div class="l">미체크</div><div class="v" id="my-miss">-</div></div>
+      </div>
+      <div class="cal" id="my-cal"></div>
+      <div class="lg"><span><i style="background:var(--ok)"></i>정상</span><span><i style="background:var(--bad)"></i>지각 (가중치)</span><span><i style="background:var(--warn)"></i>미체크</span><span><i style="background:var(--muted)"></i>휴일·P·출장·Fab</span><span><b style="color:var(--blue)">★</b> 늦퇴 적용</span></div>
+      <div class="llist" id="my-list"></div>
+      <p class="muted" style="margin-top:10px">본인 기록만 보여요. 기록이 틀렸으면 아래에서 예외를 요청하세요.</p>
+    </div>
+    <div class="card" id="rq">
+      <p class="kicker ck">Request</p>
+      <h2><b>예외</b> 요청</h2>
+      <p class="muted" style="margin-top:4px">관리자가 승인하면 출근부에 반영돼요. 증빙(진단서 사진, 출장 확인 등)을 함께 첨부할 수 있어요.</p>
+      <label class="field">종류</label>
+      <div class="kinds" id="rq-kind">
+        <button data-v="P">P (사유)</button><button data-v="출장">출장</button><button data-v="Fab">Fab</button>
+        <button data-v="time">출근시각 수정</button><button data-v="ll">늦퇴 인정</button>
+      </div>
+      <div class="two">
+        <label class="field" id="rq-from-l">시작일<input type="date" id="rq-from"></label>
+        <label class="field" id="rq-to-l">종료일<input type="date" id="rq-to"></label>
+      </div>
+      <label class="field hidden" id="rq-time-l">실제 출근시각<input type="time" id="rq-time"></label>
+      <label class="field">사유<textarea id="rq-reason" maxlength="300" placeholder="병원 진료, 학회 참석 등"></textarea></label>
+      <label class="field">증빙 (선택 · 사진 또는 PDF)</label>
+      <label class="file" id="rq-file-box"><input type="file" id="rq-file" accept="image/*,application/pdf"><span id="rq-file-txt">사진 찍기 / 파일 선택</span></label>
+      <p class="ferr" id="rq-err"></p>
+      <button class="pri" id="rq-btn" style="margin-top:6px">요청 보내기</button>
+      <div class="llist" id="rq-list"></div>
+    </div>
+    <div class="card" id="nt">
+      <p class="kicker ck">Notification</p>
+      <h2><b>알림</b> 설정</h2>
+      <p class="muted" style="margin-top:4px">평일 <b>13:00</b>(늦퇴 다음날은 <b>15:00</b>)까지 출근 체크가 없고 예외도 없으면 무단결근 알림을 보내요. 주말은 보내지 않아요.</p>
+      <div class="nt-row" id="nt-push-row">
+        <div><div class="kv-v">푸시 알림</div><div class="kv-l" id="nt-push-st">확인 중…</div></div>
+        <button class="sbtn" id="nt-push-btn">켜기</button>
+      </div>
+      <div class="nt-row" style="display:block">
+        <div class="kv-v">이메일 알림 <span class="kv-l">(푸시를 못 받을 때 대신 보내요)</span></div>
+        <div class="email-row"><input type="email" id="nt-email" placeholder="name@seoultech.ac.kr" autocomplete="email"><button class="sbtn" id="nt-email-btn">저장</button></div>
+        <p class="ferr" id="nt-err"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot"><a href="#" id="reset">이 기기 등록 해제</a></div>
+</main>
+
+<script>
+/* ===== 설정: Apps Script 웹앱 배포 URL을 붙여넣으세요 ===== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxN0tqmXPsHsPuCXG9JrUFEmof-K3O3tPx6bekCCItgJWaLAPopCsNjADhXqctFy5up/exec';
+/* ========================================================= */
+
+/* ===== 푸시 알림 (선택): Firebase 설정값. 비워두면 이메일 알림만 써요 ===== */
+const FIREBASE_CONFIG = { apiKey: '', authDomain: '', projectId: '', messagingSenderId: '', appId: '' };
+const VAPID_KEY = '';
+/* ========================================================================= */
+
+const TOKEN_KEY = 'issl_att_token';
+const $ = (id) => document.getElementById(id);
+
+function show(id) {
+  ['v-register', 'v-pending', 'v-main'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+}
+function msg(text, kind) { const m = $('msg'); m.textContent = text; m.className = 'msg ' + (kind || 'info'); }
+function clearMsg() { $('msg').className = 'msg'; }
+
+setInterval(() => {
+  $('clock').textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(new Date());
+}, 500);
+
+async function api(body) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // preflight 회피
+    body: JSON.stringify(body),
+    redirect: 'follow'
+  });
+  return res.json();
+}
+
+function getPosition() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('이 브라우저는 위치 기능을 지원하지 않습니다'));
+    navigator.geolocation.getCurrentPosition(
+      p => resolve(p.coords),
+      e => reject(new Error(e.code === 1 ? '위치 권한이 거부되었습니다. 브라우저 설정에서 허용해주세요'
+                                          : '위치를 가져오지 못했습니다. 다시 시도해주세요')),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  });
+}
+
+function badge(status, weight) {
+  if (status === '지각') return `<span class="chip c-late">지각 ${Number(weight).toFixed(1)}</span>`;
+  if (status === 'O') return `<span class="chip c-ok">정상</span>`;
+  if (status === '미체크') return `<span class="chip c-wait">미체크</span>`;
+  if (!status) return `<span class="chip c-wait">출근 전</span>`;
+  return `<span class="chip c-ex">${status}</span>`;
+}
+
+function renderToday(name, t) {
+  $('m-name').textContent = name;
+  if (!t) return;
+  $('m-date').textContent = `${t.date} (${t.dow})`;
+  $('t-in').textContent = t.in || '-';
+  $('t-in').classList.toggle('bad', t.status === '지각');
+  $('t-out').textContent = t.out || '-';
+  $('t-base').textContent = (t.base || '-') + (t.lateLeave ? '  (늦퇴 적용)' : '');
+  $('t-status').innerHTML = badge(t.status, t.weight);
+}
+
+let myMonth = '', myToday = '';
+function addMonth(m, n) { let [y, mo] = m.split('-').map(Number); mo += n; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return y + '-' + String(mo).padStart(2, '0'); }
+function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function loadMine(month) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  try {
+    const r = await api({ action: 'myRecords', token, month: month || '' });
+    if (!r.ok) return;
+    myMonth = r.month; myToday = r.today;
+    renderMine(r); renderRequests(r.requests); renderNotify(r.notify);
+    if (!$('rq-from').value) $('rq-from').value = r.today;
+  } catch (e) { /* 출근부 로딩 실패는 체크 기능에 영향 없음 */ }
+}
+function renderMine(r) {
+  const [y, m] = r.month.split('-').map(Number);
+  const isNow = r.month === r.today.slice(0, 7);
+  $('my-title').textContent = isNow ? '이번 달' : `${y}년 ${m}월`;
+  $('my-now').classList.toggle('on', isNow);
+  $('my-next').disabled = isNow;
+  $('my-cnt').textContent = r.summary.count + '회';
+  $('my-sum').textContent = Number(r.summary.sum).toFixed(1);
+  $('my-miss').textContent = r.summary.missing + '일';
+  const byKey = {}; r.days.forEach(d => byKey[d.key] = d);
+  const first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let html = ['일','월','화','수','목','금','토'].map(d => `<div class="h">${d}</div>`).join('');
+  for (let i = 0; i < first.getUTCDay(); i++) html += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const key = `${r.month}-${String(d).padStart(2, '0')}`, x = byKey[key];
+    let k = 'none', t = '', w = '';
+    if (x) {
+      if (x.status === '지각') { k = 'late'; t = x.in; w = Number(x.weight).toFixed(1); }
+      else if (x.status === 'O') { k = 'ok'; t = x.in || 'O'; }
+      else if (x.status === '미체크') { k = 'wait'; t = '미체크'; }
+      else if (x.status === '') { k = 'wait'; t = ''; }
+      else { k = 'ex'; t = escH(x.status); }
+      if (x.lateLeave) w += '<span style="color:var(--blue)">★</span>';
+    }
+    html += `<div class="cd ${k}${key === r.today ? ' today' : ''}"><div class="n">${d}</div><div class="t">${t}</div><div class="w">${w}</div></div>`;
+  }
+  $('my-cal').innerHTML = html;
+  const lates = r.days.filter(d => d.status === '지각').reverse();
+  $('my-list').innerHTML = lates.map(d => `<div class="li"><span>${d.key.slice(5).replace('-', '.')} (${d.dow}) · 출근 <b>${d.in}</b> · 기준 ${d.base}${d.lateLeave ? ' ★' : ''}</span><b style="color:var(--bad)">${Number(d.weight).toFixed(1)}</b></div>`).join('');
+}
+/* ---------- 예외 요청 ---------- */
+let rqKind = '', rqFile = null;
+const RQ_HINT = { time: '출근 체크를 깜빡한 날', ll: '늦퇴한 날 (퇴근 체크를 못 한 날)' };
+function setKind(v) {
+  rqKind = v;
+  document.querySelectorAll('#rq-kind button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const single = v === 'time' || v === 'll';
+  $('rq-to-l').classList.toggle('hidden', single);
+  $('rq-time-l').classList.toggle('hidden', v !== 'time');
+  $('rq-from-l').firstChild.textContent = single ? RQ_HINT[v] : '시작일';
+  if (single && myToday) $('rq-from').max = myToday; else $('rq-from').removeAttribute('max');   // 지난 날짜는 모든 종류 가능
+  $('rq-err').textContent = '';
+}
+document.querySelectorAll('#rq-kind button').forEach(b => b.onclick = () => setKind(b.dataset.v));
+['rq-from','rq-to','rq-time','rq-reason'].forEach(id => $(id).addEventListener('input', () => $('rq-err').textContent = ''));
+function readAsDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+async function compressImage(f) {
+  const url = await readAsDataURL(f);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const max = 1600, sc = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return { mime: 'image/jpeg', dataUrl: c.toDataURL('image/jpeg', 0.82) };
+}
+$('rq-file').onchange = async () => {
+  const f = $('rq-file').files[0]; rqFile = null; $('rq-err').textContent = '';
+  $('rq-file-box').classList.remove('has'); $('rq-file-txt').textContent = '사진 찍기 / 파일 선택';
+  if (!f) return;
+  try {
+    if (f.type === 'application/pdf') {
+      if (f.size > 5 * 1024 * 1024) { $('rq-err').textContent = 'PDF는 5MB 이하만 첨부할 수 있어요'; return; }
+      const d = await readAsDataURL(f); rqFile = { name: f.name, mime: 'application/pdf', data: d.split(',')[1] };
+      $('rq-file-txt').textContent = '📄 ' + f.name;
+    } else if (f.type.startsWith('image/')) {
+      const c = await compressImage(f); rqFile = { name: f.name, mime: c.mime, data: c.dataUrl.split(',')[1] };
+      $('rq-file-txt').innerHTML = `<img src="${c.dataUrl}" alt=""> ${escH(f.name)}`;
+    } else { $('rq-err').textContent = '사진 또는 PDF만 첨부할 수 있어요'; return; }
+    $('rq-file-box').classList.add('has');
+  } catch (e) { $('rq-err').textContent = '파일을 읽을 수 없어요. 다른 파일을 선택하세요'; }
+};
+$('rq-btn').onclick = async () => {
+  const from = $('rq-from').value, single = rqKind === 'time' || rqKind === 'll';
+  const to = single ? from : ($('rq-to').value || from), time = $('rq-time').value, reason = $('rq-reason').value.trim();
+  if (!rqKind) return $('rq-err').textContent = '종류를 선택하세요';
+  if (!from) return $('rq-err').textContent = '날짜를 선택하세요';
+  if (to < from) return $('rq-err').textContent = '종료일이 시작일보다 빨라요';
+  if (single && myToday && from > myToday) return $('rq-err').textContent = '출근시각 수정과 늦퇴 인정은 오늘이나 지난 날짜만 가능해요';
+  if (rqKind === 'time' && !time) return $('rq-err').textContent = '실제 출근시각을 입력하세요';
+  if (reason.length < 2) return $('rq-err').textContent = '사유를 입력하세요';
+  $('rq-btn').disabled = true; $('rq-btn').textContent = rqFile ? '업로드 중…' : '보내는 중…';
+  try {
+    const r = await api({ action: 'myRequest', token: localStorage.getItem(TOKEN_KEY), kind: rqKind, from, to, time, reason, file: rqFile });
+    if (!r.ok) { $('rq-err').textContent = r.msg; return; }
+    msg(r.msg, 'ok'); window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('rq-reason').value = ''; $('rq-file').value = ''; rqFile = null; $('rq-file-box').classList.remove('has'); $('rq-file-txt').textContent = '사진 찍기 / 파일 선택';
+    loadMine(myMonth);
+  } catch (e) { $('rq-err').textContent = '보내지 못했어요. 네트워크를 확인하고 다시 시도하세요'; }
+  finally { $('rq-btn').disabled = false; $('rq-btn').textContent = '요청 보내기'; }
+};
+function renderRequests(list) {
+  const chip = { '대기': 'c-wait', '승인': 'c-ok', '반려': 'c-late', '취소': 'c-ex' };
+  $('rq-list').innerHTML = (list && list.length ? '<p class="kv-l" style="margin:6px 0 0">내 요청</p>' : '') + (list || []).map(q => `
+    <div class="rq">
+      <div class="rq-top"><b>${escH(q.kindLabel)} · ${q.from.slice(5).replace('-', '.')}${q.to && q.to !== q.from ? '~' + q.to.slice(5).replace('-', '.') : ''}${q.time ? ' ' + escH(q.time) : ''}</b><span class="chip ${chip[q.status] || 'c-ex'}">${escH(q.status)}</span></div>
+      <div class="rq-sub">${escH(q.reason)}${q.hasFile ? ' · 📎 증빙 첨부' : ''}</div>
+      ${q.status === '반려' && q.note ? `<div class="rq-note">반려 사유: ${escH(q.note)}</div>` : ''}
+      ${q.status === '대기' ? `<div><button class="lnk" data-cancel="${escH(q.id)}">요청 취소</button></div>` : ''}
+    </div>`).join('');
+  document.querySelectorAll('#rq-list [data-cancel]').forEach(b => b.onclick = async () => {
+    if (!confirm('이 요청을 취소할까요?')) return;
+    const r = await api({ action: 'myCancelRequest', token: localStorage.getItem(TOKEN_KEY), id: b.dataset.cancel });
+    msg(r.ok ? '요청을 취소했어요' : r.msg, r.ok ? 'info' : 'err'); loadMine(myMonth);
+  });
+}
+
+/* ---------- 알림 설정 ---------- */
+let pushOn = false;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+function pushSupport() {
+  if (!FIREBASE_CONFIG.apiKey || !VAPID_KEY) return { ok: false, why: '관리자가 푸시를 아직 설정하지 않았어요. 이메일로 받을 수 있어요' };
+  if (isIOS && !standalone) return { ok: false, why: 'iPhone은 홈 화면에 추가한 앱에서만 켤 수 있어요 (iOS 16.4 이상)' };
+  if (!('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window)) return { ok: false, why: '이 브라우저는 푸시 알림을 지원하지 않아요' };
+  if (Notification.permission === 'denied') return { ok: false, why: '알림이 차단돼 있어요. 폰 설정에서 이 앱의 알림을 허용해 주세요' };
+  return { ok: true };
+}
+function renderNotify(n) {
+  if (!n) return;
+  pushOn = !!n.push;
+  const sup = pushSupport();
+  $('nt-push-st').textContent = pushOn ? '켜짐 · 이 폰으로 받아요' : (sup.ok ? '꺼짐' : sup.why);
+  $('nt-push-btn').textContent = pushOn ? '끄기' : '켜기';
+  $('nt-push-btn').classList.toggle('on', !pushOn && sup.ok);
+  $('nt-push-btn').disabled = !pushOn && !sup.ok;
+  if (document.activeElement !== $('nt-email')) $('nt-email').value = n.email || '';
+}
+async function fcmToken() {
+  const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+  const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+  const { getMessaging, getToken } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
+  return getToken(getMessaging(initializeApp(FIREBASE_CONFIG)), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+}
+$('nt-push-btn').onclick = async () => {
+  $('nt-err').textContent = ''; $('nt-push-btn').disabled = true;
+  try {
+    if (pushOn) {
+      const r = await api({ action: 'pushRegister', token: localStorage.getItem(TOKEN_KEY), pushToken: 'x'.repeat(20), off: true });
+      if (r.ok) { msg('푸시 알림을 껐어요', 'info'); renderNotify({ push: false, email: $('nt-email').value }); }
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { $('nt-err').textContent = '알림 권한을 허용해야 받을 수 있어요'; return; }
+    const pt = await fcmToken();
+    const r = await api({ action: 'pushRegister', token: localStorage.getItem(TOKEN_KEY), pushToken: pt });
+    if (!r.ok) { $('nt-err').textContent = r.msg; return; }
+    msg('푸시 알림을 켰어요', 'ok'); renderNotify({ push: true, email: $('nt-email').value });
+  } catch (e) { $('nt-err').textContent = '알림을 켜지 못했어요. 잠시 후 다시 시도하세요'; }
+  finally { $('nt-push-btn').disabled = false; renderNotify({ push: pushOn, email: $('nt-email').value }); }
+};
+$('nt-email').oninput = () => $('nt-err').textContent = '';
+$('nt-email-btn').onclick = async () => {
+  const email = $('nt-email').value.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('nt-err').textContent = '이메일 형식을 확인하세요'; return; }
+  $('nt-email-btn').disabled = true;
+  try {
+    const r = await api({ action: 'mySettings', token: localStorage.getItem(TOKEN_KEY), email });
+    if (!r.ok) { $('nt-err').textContent = r.msg; return; }
+    msg(email ? '알림 이메일을 저장했어요' : '이메일 알림을 껐어요', 'ok');
+  } catch (e) { $('nt-err').textContent = '저장하지 못했어요'; }
+  finally { $('nt-email-btn').disabled = false; }
+};
+
+$('my-prev').onclick = () => loadMine(addMonth(myMonth, -1));
+$('my-next').onclick = () => { if (myMonth < myToday.slice(0, 7)) loadMine(addMonth(myMonth, 1)); };
+$('my-now').onclick = () => loadMine('');
+
+async function loadNames() {
+  try {
+    const r = await api({ action: 'names' });
+    $('r-name').innerHTML = '<option value="">이름 선택</option>' +
+      (r.names || []).map(n => `<option>${n}</option>`).join('');
+  } catch (e) { msg('서버에 연결할 수 없습니다', 'err'); }
+}
+
+async function init() {
+  if (API_URL.startsWith('PASTE')) { msg('index.html의 API_URL을 설정해주세요', 'err'); return; }
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) { show('v-register'); loadNames(); return; }
+  try {
+    const r = await api({ action: 'status', token });
+    if (r.unknown) { localStorage.removeItem(TOKEN_KEY); show('v-register'); loadNames(); return; }
+    if (!r.approved) { $('p-name').textContent = r.name; show('v-pending'); return; }
+    show('v-main'); renderToday(r.name, r.today); loadMine('');
+  } catch (e) { msg('서버에 연결할 수 없습니다: ' + e.message, 'err'); }
+}
+
+$('r-btn').onclick = async () => {
+  const name = $('r-name').value, code = $('r-code').value.trim();
+  if (!name || !code) return msg('이름과 등록코드를 입력하세요', 'err');
+  $('r-btn').disabled = true; msg('위치 확인 중…');
+  try {
+    const c = await getPosition();
+    const r = await api({ action: 'register', name, code, lat: c.latitude, lng: c.longitude,
+                          acc: c.accuracy, ua: navigator.userAgent });
+    if (!r.ok) { msg(r.msg, 'err'); return; }
+    localStorage.setItem(TOKEN_KEY, r.token);
+    clearMsg(); $('p-name').textContent = r.name; show('v-pending');
+  } catch (e) { msg(e.message, 'err'); }
+  finally { $('r-btn').disabled = false; }
+};
+
+async function doCheck(type) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  $('b-in').disabled = $('b-out').disabled = true;
+  msg('위치 확인 중…');
+  try {
+    const c = await getPosition();
+    const r = await api({ action: 'check', type, token, lat: c.latitude, lng: c.longitude,
+                          acc: c.accuracy, ua: navigator.userAgent });
+    if (r.unknown) { localStorage.removeItem(TOKEN_KEY); return init(); }
+    msg(r.msg, r.ok ? (r.dup ? 'info' : 'ok') : 'err');
+    if (r.today) renderToday($('m-name').textContent, r.today);
+    if (r.ok && !r.dup) loadMine(myMonth);
+  } catch (e) { msg(e.message, 'err'); }
+  finally { $('b-in').disabled = $('b-out').disabled = false; }
+}
+$('b-in').onclick = () => doCheck('in');
+$('b-out').onclick = () => {
+  if (confirm('퇴근을 기록할까요?')) doCheck('out');
+};
+
+$('reset').onclick = (e) => {
+  e.preventDefault();
+  if (confirm('이 기기의 등록을 해제할까요? 다시 쓰려면 재등록과 관리자 승인이 필요합니다.')) {
+    localStorage.removeItem(TOKEN_KEY); location.reload();
+  }
+};
+
+init();
+</script>
+</body>
+</html>
