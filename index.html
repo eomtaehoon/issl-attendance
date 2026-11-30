@@ -9,6 +9,10 @@
 <meta name="theme-color" content="#222a3a">
 <title>ISSL 출근 체크</title>
 <link rel="manifest" href="manifest.json">
+<!-- 서버 연결 미리 열기 (첫 요청 0.1~0.3초 단축) -->
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.gstatic.com">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -131,6 +135,33 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
 .mr:first-child{border-top:none}
 .mr .no{color:var(--muted);font-size:12px;text-align:center}
 .mr .w{font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
+.pg{display:flex;flex-direction:column;gap:14px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:color-mix(in srgb,var(--bg) 94%,transparent);
+  -webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;max-width:96px;font-family:inherit;border:none;background:none;color:var(--muted);font-size:11px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.tabbar .ic{width:23px;height:23px;margin-bottom:1px}
+.tabbar button.on{color:var(--blue)}
+.bdg{position:absolute;top:0;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font-size:10.5px;font-style:normal;font-weight:700;line-height:17px;text-align:center}
+body.tabs main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.kb .tabbar{display:none}
+.sumcard{display:block;width:100%;text-align:left;font-family:inherit;color:inherit;font-size:inherit;cursor:pointer}
+.sumcard:active{transform:scale(.99)}
+.chev{color:var(--muted);font-size:20px}
+.hm-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.hm-days div{border-radius:9px;padding:4px 0;text-align:center;font-size:10.5px;color:var(--muted);background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.hm-days div b{display:block;font-size:11.5px;color:var(--fg);font-variant-numeric:tabular-nums;min-height:16px}
+.hm-days .ok{background:color-mix(in srgb,var(--ok) 10%,transparent)}.hm-days .ok b{color:var(--ok)}
+.hm-days .late{background:color-mix(in srgb,var(--bad) 12%,transparent)}.hm-days .late b{color:var(--bad)}
+.hm-days .wait{background:color-mix(in srgb,var(--warn) 14%,transparent)}.hm-days .wait b{color:var(--warn)}
+.hm-days .td{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.seg-wide{display:flex;width:100%}.seg-wide button{flex:1;padding:8px 0;font-size:13.5px}
+.wr{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 2px;border-top:1px dashed var(--line);font-size:13.5px}
+.wr:first-child{border-top:none}
+.wr .d{color:var(--muted);font-size:12.5px}.wr .d b{color:var(--fg)}
+.wr.td .d b{color:var(--blue)}
+.act.done{background:color-mix(in srgb,var(--ok) 14%,var(--bg));color:var(--ok);box-shadow:none}
 .foot{text-align:center}.foot a{color:var(--muted);font-size:12px}.foot .dotsep{color:var(--muted);font-size:12px;margin:0 8px}
 </style>
 </head>
@@ -162,29 +193,56 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
     <button class="pri" onclick="location.reload()">새로고침</button>
   </section>
 
-  <!-- 3) 사용 -->
-  <section id="v-main" class="hidden" style="display:flex;flex-direction:column;gap:14px">
-    <div class="card">
-      <div class="row">
-        <div><p class="kicker ck" id="m-date"></p><h2><b id="m-name"></b> 님</h2></div>
-        <span id="t-status"></span>
+  <!-- 3) 사용: 아래 탭으로 페이지 전환 -->
+  <section id="v-main" class="hidden">
+    <!-- 홈 -->
+    <div class="pg" id="pg-home">
+      <div class="card">
+        <div class="row">
+          <div><p class="kicker ck" id="m-date"></p><h2><b id="m-name"></b> 님</h2></div>
+          <span id="t-status"></span>
+        </div>
+        <div class="row" style="margin-top:14px;align-items:flex-end">
+          <div><div class="kv-l">오늘 출근</div><div class="big" id="t-in">-</div></div>
+          <div style="text-align:right"><div class="kv-l">기준 시각</div><div class="kv-v" style="font-size:18px" id="t-base">-</div></div>
+        </div>
+        <div class="kv">
+          <div><div class="kv-l">퇴근 (늦퇴용)</div><div class="kv-v" id="t-out">-</div></div>
+          <div><div class="kv-l">위치</div><div class="kv-v">연구실 · 측정실</div></div>
+        </div>
       </div>
-      <div class="row" style="margin-top:14px;align-items:flex-end">
-        <div><div class="kv-l">오늘 출근</div><div class="big" id="t-in">-</div></div>
-        <div style="text-align:right"><div class="kv-l">기준 시각</div><div class="kv-v" style="font-size:18px" id="t-base">-</div></div>
+      <div class="btns">
+        <button class="act in" id="b-in">출근<small id="b-in-s">위치 확인 후 기록</small></button>
+        <button class="act out" id="b-out">퇴근<small id="b-out-s">늦퇴일 때만</small></button>
       </div>
-      <div class="kv">
-        <div><div class="kv-l">퇴근 (늦퇴용)</div><div class="kv-v" id="t-out">-</div></div>
-        <div><div class="kv-l">위치</div><div class="kv-v">연구실 · 측정실</div></div>
-      </div>
+      <div class="note"><span>ⓘ</span><span>퇴근 체크는 <b>늦퇴(02:00 이후)일 때만</b> 하면 돼요. 나갈 때 연구실·측정실 안에서 누르면 다음 평일 기준이 12:05로 바뀌어요.</span></div>
+      <button class="card sumcard" id="hm-week" data-go="record">
+        <div class="row"><div><p class="kicker ck">This week</p><b>이번 주</b></div><span class="chev">›</span></div>
+        <div class="hm-days" id="hm-days"></div>
+        <p class="muted" id="hm-week-s" style="margin-top:8px"></p>
+      </button>
+      <button class="card sumcard" id="hm-req" data-go="request">
+        <div class="row"><div><p class="kicker ck">Request</p><b>내 요청</b></div><span class="chev">›</span></div>
+        <p class="muted" id="hm-req-s" style="margin-top:4px">요청 내역이 없어요</p>
+      </button>
     </div>
-    <div class="btns">
-      <button class="act in" id="b-in">출근<small>위치 확인 후 기록</small></button>
-      <button class="act out" id="b-out">퇴근<small>늦퇴일 때만</small></button>
-    </div>
-    <div class="note"><span>ⓘ</span><span>버튼을 누르면 현재 위치를 확인해요. 위치 권한은 "허용"으로 해주세요.
-      퇴근 체크는 <b>늦퇴(02:00 이후)일 때만</b> 하면 됩니다. 나갈 때 연구실/측정실 안에서 누르면 다음 평일 기준이 12:05로 바뀝니다.</span></div>
-    <div class="card" id="my">
+
+    <!-- 출근부 -->
+    <div class="pg hidden" id="pg-record">
+      <div class="seg seg-wide" id="rec-mode"><button data-m="week" class="on">주간</button><button data-m="month">월간</button></div>
+      <div class="card" id="wk">
+        <div class="sec-h">
+          <div><p class="kicker ck">My week</p><h2><b id="wk-title">이번 주</b> 출근 내역</h2></div>
+          <div class="seg"><button id="wk-prev" aria-label="이전 주">‹</button><button id="wk-now" class="on">이번 주</button><button id="wk-next" aria-label="다음 주">›</button></div>
+        </div>
+        <div class="mstats">
+          <div class="mstat late"><div class="l">지각</div><div class="v" id="wk-cnt">-</div></div>
+          <div class="mstat late"><div class="l">가중치 합</div><div class="v" id="wk-sum">-</div></div>
+          <div class="mstat wait"><div class="l">미체크</div><div class="v" id="wk-miss">-</div></div>
+        </div>
+        <div id="wk-list"></div>
+      </div>
+    <div class="card hidden" id="my">
       <div class="sec-h">
         <div><p class="kicker ck">My record</p><h2><b id="my-title">이번 달</b> 출근부</h2></div>
         <div class="seg"><button id="my-prev" aria-label="이전 달">‹</button><button id="my-now" class="on">이번 달</button><button id="my-next" aria-label="다음 달">›</button></div>
@@ -200,14 +258,10 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
       <div class="llist" id="my-list"></div>
       <p class="muted" style="margin-top:10px">본인 기록만 보여요. 기록이 틀렸으면 아래에서 예외를 요청하세요.</p>
     </div>
-    <div class="card hidden" id="tm">
-      <div class="sec-h">
-        <div><p class="kicker ck" id="tm-kicker">Team</p><h2><b>우리 팀</b> 현황</h2></div>
-      </div>
-      <div class="seg" id="tm-tabs" style="margin-bottom:12px"><button data-t="today" class="on">오늘</button><button data-t="week">주간</button><button data-t="month">월간</button><button data-t="req">요청<span id="tm-pend"></span></button></div>
-      <div id="tm-body"><p class="muted">불러오는 중…</p></div>
-      <p class="muted" style="margin-top:10px">팀장 보기 전용이에요. 예외 요청 승인은 관리자가 해요.</p>
     </div>
+
+    <!-- 예외 요청 -->
+    <div class="pg hidden" id="pg-request">
     <div class="card" id="rq">
       <p class="kicker ck">Request</p>
       <h2><b>예외</b> 요청</h2>
@@ -229,6 +283,22 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
       <button class="pri" id="rq-btn" style="margin-top:6px">요청 보내기</button>
       <div class="llist" id="rq-list"></div>
     </div>
+    </div>
+
+    <!-- 우리 팀 (팀장만) -->
+    <div class="pg hidden" id="pg-team">
+    <div class="card" id="tm">
+      <div class="sec-h">
+        <div><p class="kicker ck" id="tm-kicker">Team</p><h2><b>우리 팀</b> 현황</h2></div>
+      </div>
+      <div class="seg" id="tm-tabs" style="margin-bottom:12px"><button data-t="today" class="on">오늘</button><button data-t="week">주간</button><button data-t="month">월간</button><button data-t="req">요청<span id="tm-pend"></span></button></div>
+      <div id="tm-body"><p class="muted">불러오는 중…</p></div>
+      <p class="muted" style="margin-top:10px">팀장 보기 전용이에요. 예외 요청 승인은 관리자가 해요.</p>
+    </div>
+    </div>
+
+    <!-- 설정 -->
+    <div class="pg hidden" id="pg-settings">
     <div class="card" id="nt">
       <p class="kicker ck">Notification</p>
       <h2><b>알림</b> 설정</h2>
@@ -240,9 +310,34 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
       <p class="ferr" id="nt-err"></p>
 
     </div>
+      <div class="card" id="loc">
+        <p class="kicker ck">Location</p>
+        <h2><b>위치</b> 권한</h2>
+        <div class="nt-row">
+          <div><div class="kv-v">위치 정확도</div><div class="kv-l" id="loc-st">확인 전</div></div>
+          <button class="sbtn" id="loc-btn">확인</button>
+        </div>
+        <div class="note hidden" id="loc-guide" style="margin-top:8px"></div>
+      </div>
+      <div class="card" id="me">
+        <p class="kicker ck">My device</p>
+        <h2><b>내</b> 정보</h2>
+        <div class="nt-row"><div class="kv-l">이름</div><div class="kv-v" id="me-name">-</div></div>
+        <div class="nt-row"><div class="kv-l">팀</div><div class="kv-v" id="me-team">-</div></div>
+        <div class="nt-row"><a href="admin.html" class="lnk" style="font-size:13px">관리자 페이지</a><button class="lnk" id="reset2" style="color:var(--bad);font-size:13px">이 기기 등록 해제</button></div>
+      </div>
+    </div>
   </section>
 
-  <div class="foot"><a href="admin.html" id="to-admin">관리자 페이지</a><span class="dotsep">·</span><a href="#" id="reset">이 기기 등록 해제</a></div>
+  <nav class="tabbar hidden" id="tabbar">
+    <button data-go="home" class="on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>홈</button>
+    <button data-go="record"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>출근부</button>
+    <button data-go="request"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>요청<i class="bdg hidden" id="bdg-req"></i></button>
+    <button data-go="team" class="hidden" id="tb-team"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.6a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.5 3 5.2"/></svg>팀<i class="bdg hidden" id="bdg-team"></i></button>
+    <button data-go="settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
+  </nav>
+
+  <div class="foot" id="foot"><a href="admin.html" id="to-admin">관리자 페이지</a><span class="dotsep">·</span><a href="#" id="reset">이 기기 등록 해제</a></div>
 </main>
 
 <script src="config.js"></script>
@@ -259,7 +354,38 @@ const $ = (id) => document.getElementById(id);
 
 function show(id) {
   ['v-register', 'v-pending', 'v-main'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+  const main = id === 'v-main';
+  $('tabbar').classList.toggle('hidden', !main); $('foot').classList.toggle('hidden', main);
+  document.body.classList.toggle('tabs', main);
+  if (main && !curTab) showTab(tabFromHash(), true);
 }
+
+/* ---------- 탭 전환 (한 페이지 안에서 화면만 바꿈 · 주소 #탭 으로 Android 뒤로 가기 지원) ---------- */
+const TABS = ['home', 'record', 'request', 'team', 'settings'];
+let curTab = '';
+function hist(fn, t) { try { history[fn]({ tab: t }, '', '#' + t); } catch (e) {} }
+function tabFromHash() { const t = location.hash.slice(1); return TABS.includes(t) && (t !== 'team' || isLeader) ? t : 'home'; }
+function showTab(t, init) {
+  if (t === 'team' && !isLeader) t = 'home';
+  curTab = t;
+  TABS.forEach(x => $('pg-' + x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('#tabbar [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === t));
+  if (init) hist('replaceState', t);
+  window.scrollTo(0, 0); clearMsg();
+  if (t === 'record') renderWeekView();
+  if (t === 'settings') checkLocPerm();
+}
+function go(t) {
+  if (t === curTab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  hist(curTab === 'home' ? 'pushState' : 'replaceState', t);      // 홈 → 다른 탭이면 뒤로 가기로 홈 복귀
+  showTab(t);
+}
+window.addEventListener('popstate', () => { if (!$('v-main').classList.contains('hidden')) showTab(tabFromHash()); });
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+/* 키보드가 올라오면 탭 바를 숨김 (iOS·Android 공통) */
+document.addEventListener('focusin', e => { if (e.target.matches('input:not([type=file]),textarea,select')) document.body.classList.add('kb'); });
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (!document.activeElement || !document.activeElement.matches('input:not([type=file]),textarea,select')) document.body.classList.remove('kb'); }, 50));
 function msg(text, kind) { const m = $('msg'); m.textContent = text; m.className = 'msg ' + (kind || 'info'); }
 function clearMsg() { $('msg').className = 'msg'; }
 
@@ -319,7 +445,7 @@ function badge(status, weight) {
 }
 
 function renderToday(name, t) {
-  $('m-name').textContent = name;
+  $('m-name').textContent = name; $('me-name').textContent = name;
   if (!t) return;
   $('m-date').textContent = `${t.date} (${t.dow})`;
   $('t-in').textContent = t.in || '-';
@@ -327,7 +453,14 @@ function renderToday(name, t) {
   $('t-out').textContent = t.out || '-';
   $('t-base').textContent = (t.base || '-') + (t.lateLeave ? '  (늦퇴 적용)' : '');
   $('t-status').innerHTML = badge(t.status, t.weight);
+  todayCard = t;
+  // 출근·퇴근 버튼 상태
+  $('b-in').classList.toggle('done', !!t.in);
+  $('b-in-s').textContent = t.in ? `출근 완료 ${t.in}` : '위치 확인 후 기록';
+  $('b-out-s').textContent = t.out ? `퇴근 기록 ${t.out}` : '늦퇴일 때만';
+  renderHomeWeek();
 }
+let todayCard = null, isLeader = false;
 
 let myMonth = '', myToday = '';
 function addMonth(m, n) { let [y, mo] = m.split('-').map(Number); mo += n; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return y + '-' + String(mo).padStart(2, '0'); }
@@ -410,6 +543,62 @@ function renderMine(r) {
   const lates = r.days.filter(d => d.status === '지각').reverse();
   $('my-list').innerHTML = lates.map(d => `<div class="li"><span>${d.key.slice(5).replace('-', '.')} (${d.dow}) · 출근 <b>${d.in}</b> · 기준 ${d.base}${d.lateLeave ? ' ★' : ''}</span><b style="color:var(--bad)">${Number(d.weight).toFixed(1)}</b></div>`).join('');
 }
+/* ---------- 주간 보기 (월별 데이터를 이어 붙여 그 주 7일을 보여줌) ---------- */
+let myWeek = '';
+const wkStart = (k) => addDaysK(k, -new Date(k + 'T00:00:00Z').getUTCDay());
+function dayRec(key) { const m = mineCache[key.slice(0, 7)]; return m ? (m.days.find(d => d.key === key) || null) : undefined; }
+function weekDays(ws) { return [0, 1, 2, 3, 4, 5, 6].map(i => addDaysK(ws, i)); }
+const DOWK = ['일', '월', '화', '수', '목', '금', '토'];
+function renderHomeWeek() {
+  const today = (todayCard && todayCard.date) || myToday || mineCache.__today; if (!today) return;
+  const ws = wkStart(today); let cnt = 0, sum = 0;
+  $('hm-days').innerHTML = weekDays(ws).map((k, i) => {
+    let d = dayRec(k); if (k === today && todayCard) d = { ...(d || {}), status: todayCard.status, in: todayCard.in, weight: todayCard.weight };
+    let cls = '', t = '';
+    if (d && d.status === '지각') { cls = 'late'; t = d.in; cnt++; sum += Number(d.weight); }
+    else if (d && d.status === 'O') { cls = 'ok'; t = d.in || 'O'; }
+    else if (d && d.status === '미체크') { cls = 'wait'; t = '·'; }
+    else if (d && d.status) t = escH(d.status === '출장' ? '출장' : d.status);
+    return `<div class="${cls}${k === today ? ' td' : ''}">${DOWK[i]}<b>${t}</b></div>`;
+  }).join('');
+  $('hm-week-s').textContent = cnt ? `이번 주 지각 ${cnt}회 · 가중치 ${sum.toFixed(1)}` : '이번 주 지각 없음';
+}
+async function renderWeekView() {
+  const today = myToday || mineCache.__today; if (!today) return;
+  if (!myWeek) myWeek = wkStart(today);
+  const ws = myWeek, keys = weekDays(ws), cur = wkStart(today);
+  $('wk-title').textContent = ws === cur ? '이번 주' : `${md(ws)} – ${md(keys[6])}`;
+  $('wk-now').classList.toggle('on', ws === cur); $('wk-next').disabled = ws >= cur;
+  const need = [...new Set(keys.filter(k => k <= today).map(k => k.slice(0, 7)))].filter(m => !mineCache[m]);
+  if (need.length) {
+    $('wk-list').style.opacity = '.35';
+    await Promise.all(need.map(m => fetchMine(m).catch(() => {})));
+    if (myWeek !== ws) return;
+  }
+  $('wk-list').style.opacity = '';
+  let cnt = 0, sum = 0, miss = 0;
+  $('wk-list').innerHTML = keys.map((k, i) => {
+    let d = dayRec(k); if (k === today && todayCard) d = { ...(d || {}), ...todayCard };
+    if (d && d.status === '지각') { cnt++; sum += Number(d.weight); }
+    if (d && d.status === '미체크') miss++;
+    const right = k > today ? '<span class="muted">-</span>' : d ? badge(d.status, d.weight) : '<span class="muted">집계 전</span>';
+    const mid = d && d.in ? `출근 <b>${d.in}</b>${d.base ? ` · 기준 ${d.base}` : ''}${d.lateLeave ? ' ★' : ''}${d.out ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' : '');
+    return `<div class="wr${k === today ? ' td' : ''}"><span class="d"><b>${md(k)}</b> ${DOWK[i]}</span><span class="muted">${mid}</span>${right}</div>`;
+  }).join('');
+  $('wk-cnt').textContent = cnt + '회'; $('wk-sum').textContent = sum.toFixed(1); $('wk-miss').textContent = miss + '일';
+  // 이전 주가 다른 달이면 그 달을 미리 받아 둠 (‹ 를 눌러도 기다리지 않게)
+  const pm = addDaysK(ws, -7).slice(0, 7), sk = (mineCache[today.slice(0, 7)] || {}).startKey || '';
+  if (!mineCache[pm] && (!sk || pm >= sk.slice(0, 7))) fetchMine(pm).catch(() => {});
+}
+$('wk-prev').onclick = () => { myWeek = addDaysK(myWeek, -7); renderWeekView(); };
+$('wk-next').onclick = () => { myWeek = addDaysK(myWeek, 7); renderWeekView(); };
+$('wk-now').onclick = () => { myWeek = ''; renderWeekView(); };
+document.querySelectorAll('#rec-mode button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#rec-mode button').forEach(x => x.classList.toggle('on', x === b));
+  $('wk').classList.toggle('hidden', b.dataset.m !== 'week'); $('my').classList.toggle('hidden', b.dataset.m !== 'month');
+  if (b.dataset.m === 'week') renderWeekView();
+});
+
 /* ---------- 예외 요청 ---------- */
 let rqKind = '', rqFile = null;
 const RQ_HINT = { time: '출근 체크를 깜빡한 날', ll: '늦퇴한 날 (퇴근 체크를 못 한 날)' };
@@ -471,6 +660,12 @@ $('rq-btn').onclick = async () => {
 };
 function renderRequests(list) {
   const chip = { '대기': 'c-wait', '승인': 'c-ok', '반려': 'c-late', '취소': 'c-ex' };
+  const pend = (list || []).filter(q => q.status === '대기');
+  $('bdg-req').textContent = pend.length; $('bdg-req').classList.toggle('hidden', !pend.length);
+  const last = (list || [])[0];
+  $('hm-req-s').innerHTML = !last ? '요청 내역이 없어요'
+    : (pend.length ? `<b>관리자 확인 대기 ${pend.length}건</b> · ` : '') +
+      `최근: ${escH(last.kindLabel)} ${md(last.from)} · ${escH(last.status === '대기' ? '확인 대기' : last.status)}`;
   $('rq-list').innerHTML = (list && list.length ? '<p class="kv-l" style="margin:6px 0 0">내 요청</p>' : '') + (list || []).map(q => `
     <div class="rq">
       <div class="rq-top"><b>${escH(q.kindLabel)} · ${q.from.slice(5).replace('-', '.')}${q.to && q.to !== q.from ? '~' + q.to.slice(5).replace('-', '.') : ''}${q.time ? ' ' + escH(q.time) : ''}</b><span class="chip ${chip[q.status] || 'c-ex'}">${escH(q.status)}</span></div>
@@ -528,6 +723,46 @@ $('nt-push-btn').onclick = async () => {
   } catch (e) { $('nt-err').textContent = '알림을 켜지 못했어요. 잠시 후 다시 시도하세요'; }
   finally { $('nt-push-btn').disabled = false; renderNotify({ push: pushOn }); }
 };
+/* ---------- 위치 권한 (iOS·Android 안내) ---------- */
+const isAndroid = /Android/i.test(navigator.userAgent);
+const LOC_GUIDE = isIOS
+  ? '<b>iPhone</b>: 설정 → 개인정보 보호 및 보안 → 위치 서비스 켜기 → <b>Safari 웹 사이트</b> → <b>앱을 사용하는 동안</b> + <b>정확한 위치</b> 켜기. 그다음 이 앱을 완전히 닫았다 다시 열어 주세요.'
+  : '<b>Android</b>: 폰 설정 → 애플리케이션 → <b>Chrome</b> → 권한 → 위치 → <b>앱 사용 중에만 허용</b> + <b>정확한 위치 사용</b> 켜기. 사이트 권한은 Chrome ⋮ → 설정 → 사이트 설정 → 위치에서 이 사이트를 <b>허용</b>으로.';
+async function checkLocPerm() {
+  try {
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    const p = await navigator.permissions.query({ name: 'geolocation' });
+    if (p.state === 'denied') { $('loc-st').textContent = '차단됨 · 출근 체크를 할 수 없어요'; $('loc-guide').innerHTML = LOC_GUIDE; $('loc-guide').classList.remove('hidden'); }
+    else if (p.state === 'prompt' && $('loc-st').textContent === '확인 전') $('loc-st').textContent = '아직 허용 안 함 · [확인]을 눌러 허용해 주세요';
+  } catch (e) {}
+}
+$('loc-btn').onclick = async () => {
+  $('loc-btn').disabled = true; $('loc-st').textContent = '위치 확인 중…'; $('loc-guide').classList.add('hidden');
+  try {
+    lastFix = null;
+    const c = await getPosition(); const a = Math.round(c.accuracy);
+    lastFix = { c, t: Date.now() };
+    if (a <= 80) $('loc-st').textContent = `정상 · 오차 약 ${a}m`;
+    else { $('loc-st').textContent = `오차 약 ${a}m · 너무 커요`;
+      $('loc-guide').innerHTML = (a > 500 ? '<b>"대략적인 위치"</b>로 허용돼 있는 것 같아요. ' : '실내라 오차가 클 수 있어요. 창가에서 다시 확인해 보고, 계속 크면 ') + LOC_GUIDE;
+      $('loc-guide').classList.remove('hidden'); }
+  } catch (e) { $('loc-st').textContent = e.message; $('loc-guide').innerHTML = LOC_GUIDE; $('loc-guide').classList.remove('hidden'); }
+  finally { $('loc-btn').disabled = false; }
+};
+
+/* ---------- 앱으로 돌아왔을 때 갱신 (날짜가 바뀌었거나 5분이 지났으면) ---------- */
+let lastRefresh = 0, refreshing = false;
+async function refreshIfStale() {
+  if (refreshing || $('v-main').classList.contains('hidden') || document.visibilityState === 'hidden') return;
+  const stale = (todayCard && todayCard.date !== kstToday()) || Date.now() - lastRefresh > 5 * 60 * 1000;
+  if (!stale) return;
+  refreshing = true;
+  try { await init(true); } finally { refreshing = false; }
+}
+document.addEventListener('visibilitychange', refreshIfStale);
+window.addEventListener('pageshow', (e) => { if (e.persisted) refreshIfStale(); });
+window.addEventListener('focus', refreshIfStale);
+
 $('my-prev').onclick = () => loadMine(addMonth(myMonth, -1));
 $('my-next').onclick = () => { if (myToday && myMonth < myToday.slice(0, 7)) loadMine(addMonth(myMonth, 1)); };
 $('my-now').onclick = () => loadMine('');
@@ -542,21 +777,35 @@ async function loadNames() {
 
 /* ---------- 팀장: 우리 팀 현황 (보기 전용) ---------- */
 const TM = { d: null, tab: 'today', week: {}, month: {}, ws: '', m: '' };
+function setLeader(on) {
+  isLeader = on; $('tb-team').classList.toggle('hidden', !on);
+  if (!on && curTab === 'team') go('home');
+}
 const tmApi = (extra) => api({ action: 'teamView', token: localStorage.getItem(TOKEN_KEY), ...extra });
 const md = (k) => k.slice(5).replace('-', '.');
 async function loadTeam() {
   try {
     const r = await tmApi({});
-    if (!r.ok || !r.leader) { $('tm').classList.add('hidden'); return; }
+    if (!r.ok || !r.leader) { setLeader(false); return; }
+    setLeader(true);
     TM.d = r; TM.ws = r.weekStart; TM.m = r.month; TM.week = { [r.weekStart]: r.week }; TM.month = { [r.month]: r.monthly };
     $('tm').classList.remove('hidden'); $('tm-kicker').textContent = 'Team · ' + r.team;
     const n = r.requests.pending.length; $('tm-pend').textContent = n ? ` ${n}` : '';
+    $('bdg-team').textContent = n; $('bdg-team').classList.toggle('hidden', !n);
     renderTeam();
   } catch (e) {}
 }
 document.querySelectorAll('#tm-tabs button').forEach(b => b.onclick = () => {
   TM.tab = b.dataset.t; document.querySelectorAll('#tm-tabs button').forEach(x => x.classList.toggle('on', x === b)); renderTeam();
 });
+function tmPrefetch(kind, key) {
+  const cache = kind === 'week' ? TM.week : TM.month, id = kind + key;
+  if (cache[key] || TM['pf' + id]) return;
+  TM['pf' + id] = 1;
+  tmApi(kind === 'week' ? { kind, weekStart: key } : { kind, month: key }).then(r => {
+    if (r.ok && r.leader) { if (kind === 'week') TM.week[r.weekStart] = r.week; else TM.month[r.month] = r.monthly; }
+  }).catch(() => {}).finally(() => { delete TM['pf' + id]; });
+}
 async function tmGo(kind, key) {
   if (kind === 'week') TM.ws = key; else TM.m = key;
   const cache = kind === 'week' ? TM.week : TM.month;
@@ -595,6 +844,7 @@ function renderTeam() {
     B.innerHTML = head + (rows ? `<div class="wk"><span></span>${['일','월','화','수','목','금','토'].map((x, i) => `<span class="h ${i ? '' : 'sun'}">${x}</span>`).join('')}<span class="h">합</span>
       ${rows.map(r => `<span class="nm">${escH(r.name)}</span>${r.days.map(cell).join('')}<span class="s">${r.sum ? r.sum.toFixed(1) : ''}</span>`).join('')}</div>
       <div class="lg"><span>✓ 정상</span><span style="color:var(--bad)">숫자 지각 가중치</span><span style="color:var(--warn)">· 미체크</span><span>P·출·Fab·휴 예외</span></div>` : '<p class="muted">불러오는 중…</p>');
+    if (rows) tmPrefetch('week', addDaysK(ws, -7));
     $('tw-p').onclick = () => tmGo('week', addDaysK(ws, -7));
     $('tw-n').onclick = () => tmGo('week', addDaysK(ws, 7));
     return;
@@ -605,6 +855,7 @@ function renderTeam() {
     B.innerHTML = `<div class="tmnav"><button class="sbtn" id="tm-p">‹</button><b>${y}년 ${mo}월${m === cur ? ' (이번 달)' : ''}</b><button class="sbtn" id="tm-n" ${m >= cur ? 'disabled' : ''}>›</button></div>` +
       (rows ? rows.map((r, i) => `<div class="mr"><span class="no">${i + 1}</span><b>${escH(r.name)}</b><span class="tm-t muted">지각 ${r.count}회</span><span class="tm-t muted">미체크 ${r.missing}</span><span class="w">${r.sum.toFixed(1)}</span></div>`).join('')
             : '<p class="muted">불러오는 중…</p>');
+    if (rows) tmPrefetch('month', addMonth(m, -1));
     $('tm-p').onclick = () => tmGo('month', addMonth(m, -1));
     $('tm-n').onclick = () => tmGo('month', addMonth(m, 1));
     return;
@@ -623,14 +874,18 @@ function addDaysK(k, n) { const t = new Date(k + 'T00:00:00Z'); t.setUTCDate(t.g
 
 const HOME_KEY = 'issl_att_home';
 function kstToday() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()); }
-function saveHome(name, today) { try { localStorage.setItem(HOME_KEY, JSON.stringify({ name, today })); } catch (e) {} }
-async function init() {
+function saveHome(name, today, leader) {
+  try { const o = JSON.parse(localStorage.getItem(HOME_KEY) || '{}') || {};
+        localStorage.setItem(HOME_KEY, JSON.stringify({ name, today, leader: leader == null ? !!o.leader : leader })); } catch (e) {}
+}
+async function init(silent) {
   if (!API_URL || API_URL.startsWith('PASTE')) { msg('config.js의 API_URL을 설정해주세요', 'err'); return; }
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) { show('v-register'); loadNames(); return; }
   // 1) 지난번 화면을 바로 보여주고 (오늘 날짜가 같을 때만 오늘 카드도)
   let home = null; try { home = JSON.parse(localStorage.getItem(HOME_KEY) || 'null'); } catch (e) {}
-  if (home && home.name) {
+  if (home && home.name && !silent) {
+    if (home.leader) setLeader(true);
     show('v-main'); renderToday(home.name, home.today && home.today.date === kstToday() ? home.today : null);
     const hit = mineCache[kstToday().slice(0, 7)]; if (hit) { myMonth = hit.month; renderMine(hit); }
     gpsWarm(true);
@@ -641,12 +896,15 @@ async function init() {
     if (r.unknown) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(MINE_KEY); localStorage.removeItem(HOME_KEY); show('v-register'); loadNames(); return; }
     if (!r.ok) { msg(r.msg || '서버 오류', 'err'); return; }
     if (r.approved === false) { $('p-name').textContent = r.name; show('v-pending'); return; }
-    show('v-main'); renderToday(r.name, r.todayCard); saveHome(r.name, r.todayCard); gpsWarm(true);
+    if ($('v-main').classList.contains('hidden')) show('v-main');
+    renderToday(r.name, r.todayCard); saveHome(r.name, r.todayCard, !!(r.team && r.team.leader)); gpsWarm(true);
     myToday = r.today; myMonth = r.month; mineWant = r.month;
     renderMine(r); renderRequests(r.requests); renderNotify(r.notify);
     if (!$('rq-from').value) $('rq-from').value = r.today;
     prefetchPrev(r);
-    if (r.team && r.team.leader) loadTeam(); else $('tm').classList.add('hidden');
+    $('me-team').textContent = r.team ? r.team.name + (r.team.leader ? ' · 팀장' : '') : '-';
+    if (r.team && r.team.leader) { setLeader(true); loadTeam(); } else setLeader(false);
+    lastRefresh = Date.now(); renderHomeWeek(); if (curTab === 'record') renderWeekView();
   } catch (e) { if (!home) msg('서버에 연결할 수 없습니다: ' + e.message, 'err'); }
 }
 
@@ -673,16 +931,21 @@ async function doCheck(type) {
                           acc: c.accuracy, ua: navigator.userAgent });
     if (r.unknown) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(MINE_KEY); localStorage.removeItem(HOME_KEY); return init(); }
     msg(r.msg, r.ok ? (r.dup ? 'info' : 'ok') : 'err');
+    try { if (navigator.vibrate) navigator.vibrate(r.ok && !r.dup ? 40 : [30, 60, 30]); } catch (e) {}   // Android 진동 피드백 (iOS는 미지원이라 무시)
     if (r.today) { renderToday($('m-name').textContent, r.today); saveHome($('m-name').textContent, r.today); }
-    if (r.ok && !r.dup) loadMine(myMonth);
+    if (r.ok && !r.dup) { loadMine(myMonth); if (isLeader) loadTeam(); }
   } catch (e) { msg(e.message, 'err'); }
   finally { $('b-in').disabled = $('b-out').disabled = false; }
 }
-$('b-in').onclick = () => doCheck('in');
+$('b-in').onclick = () => {
+  if (todayCard && todayCard.in && todayCard.date === kstToday()) { msg(`이미 ${todayCard.in} 출근 기록이 있어요`, 'info'); return; }
+  doCheck('in');
+};
 $('b-out').onclick = () => {
   if (confirm('퇴근을 기록할까요?')) doCheck('out');
 };
 
+$('reset2').onclick = () => $('reset').click();
 $('reset').onclick = (e) => {
   e.preventDefault();
   if (confirm('이 기기의 등록을 해제할까요? 다시 쓰려면 재등록과 관리자 승인이 필요합니다.')) {
