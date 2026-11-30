@@ -110,6 +110,27 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
 .sbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .sbtn:disabled{opacity:.5}
 .lnk{background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit}
+.tmr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px dashed var(--line);font-size:13.5px}
+.tmr:first-child{border-top:none}
+.tmr .tm-t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
+.tmsum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tmnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tmnav b{font-size:13.5px}
+.wk{display:grid;grid-template-columns:minmax(44px,1fr) repeat(7,minmax(0,30px)) 34px;gap:3px;align-items:center;font-size:11.5px}
+.wk .h{color:var(--muted);font-weight:700;text-align:center;font-size:10.5px}
+.wk .h.sun{color:var(--bad)}
+.wk .nm{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk .c{height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:700;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--fg) 4%,transparent);color:var(--muted)}
+.wk .c.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.wk .c.late{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.wk .c.wait{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.wk .c.none{background:none}
+.wk .c.td{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.wk .s{text-align:right;font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums}
+.mr{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:7px 2px;border-top:1px dashed var(--line);font-size:13px}
+.mr:first-child{border-top:none}
+.mr .no{color:var(--muted);font-size:12px;text-align:center}
+.mr .w{font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
 .foot{text-align:center}.foot a{color:var(--muted);font-size:12px}.foot .dotsep{color:var(--muted);font-size:12px;margin:0 8px}
 </style>
 </head>
@@ -178,6 +199,14 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
       <div class="lg"><span><i style="background:var(--ok)"></i>정상</span><span><i style="background:var(--bad)"></i>지각 (가중치)</span><span><i style="background:var(--warn)"></i>미체크</span><span><i style="background:var(--muted)"></i>휴일·P·출장·Fab</span><span><b style="color:var(--blue)">★</b> 늦퇴 적용</span></div>
       <div class="llist" id="my-list"></div>
       <p class="muted" style="margin-top:10px">본인 기록만 보여요. 기록이 틀렸으면 아래에서 예외를 요청하세요.</p>
+    </div>
+    <div class="card hidden" id="tm">
+      <div class="sec-h">
+        <div><p class="kicker ck" id="tm-kicker">Team</p><h2><b>우리 팀</b> 현황</h2></div>
+      </div>
+      <div class="seg" id="tm-tabs" style="margin-bottom:12px"><button data-t="today" class="on">오늘</button><button data-t="week">주간</button><button data-t="month">월간</button><button data-t="req">요청<span id="tm-pend"></span></button></div>
+      <div id="tm-body"><p class="muted">불러오는 중…</p></div>
+      <p class="muted" style="margin-top:10px">팀장 보기 전용이에요. 예외 요청 승인은 관리자가 해요.</p>
     </div>
     <div class="card" id="rq">
       <p class="kicker ck">Request</p>
@@ -511,6 +540,87 @@ async function loadNames() {
   } catch (e) { msg('서버에 연결할 수 없습니다', 'err'); }
 }
 
+/* ---------- 팀장: 우리 팀 현황 (보기 전용) ---------- */
+const TM = { d: null, tab: 'today', week: {}, month: {}, ws: '', m: '' };
+const tmApi = (extra) => api({ action: 'teamView', token: localStorage.getItem(TOKEN_KEY), ...extra });
+const md = (k) => k.slice(5).replace('-', '.');
+async function loadTeam() {
+  try {
+    const r = await tmApi({});
+    if (!r.ok || !r.leader) { $('tm').classList.add('hidden'); return; }
+    TM.d = r; TM.ws = r.weekStart; TM.m = r.month; TM.week = { [r.weekStart]: r.week }; TM.month = { [r.month]: r.monthly };
+    $('tm').classList.remove('hidden'); $('tm-kicker').textContent = 'Team · ' + r.team;
+    const n = r.requests.pending.length; $('tm-pend').textContent = n ? ` ${n}` : '';
+    renderTeam();
+  } catch (e) {}
+}
+document.querySelectorAll('#tm-tabs button').forEach(b => b.onclick = () => {
+  TM.tab = b.dataset.t; document.querySelectorAll('#tm-tabs button').forEach(x => x.classList.toggle('on', x === b)); renderTeam();
+});
+async function tmGo(kind, key) {
+  if (kind === 'week') TM.ws = key; else TM.m = key;
+  const cache = kind === 'week' ? TM.week : TM.month;
+  renderTeam();
+  if (cache[key]) return;
+  $('tm-body').style.opacity = '.4';
+  try {
+    const r = await tmApi(kind === 'week' ? { kind, weekStart: key } : { kind, month: key });
+    if (r.ok && r.leader) { if (kind === 'week') TM.week[r.weekStart] = r.week; else TM.month[r.month] = r.monthly; }
+  } catch (e) {}
+  $('tm-body').style.opacity = ''; renderTeam();
+}
+function renderTeam() {
+  const d = TM.d; if (!d) return;
+  const B = $('tm-body');
+  if (TM.tab === 'today') {
+    const L = d.todayList, st = (x) => x.rec ? x.rec.status : '';
+    const cnt = (f) => L.filter(f).length;
+    B.innerHTML = `<div class="tmsum"><span class="chip c-ok">출근 ${cnt(x => st(x) === 'O' || st(x) === '지각')}/${L.length}</span>
+        <span class="chip c-late">지각 ${cnt(x => st(x) === '지각')}</span><span class="chip c-wait">출근 전 ${cnt(x => !st(x) || st(x) === '미체크')}</span></div>` +
+      L.map(x => `<div class="tmr"><b>${escH(x.name)}</b><span class="tm-t">${x.rec && x.rec.in ? x.rec.in : ''}${x.rec && x.rec.lateLeave ? ' ★' : ''}</span>${x.rec ? badge(x.rec.status, x.rec.weight) : '<span class="chip c-ex">-</span>'}</div>`).join('');
+    return;
+  }
+  if (TM.tab === 'week') {
+    const ws = TM.ws, rows = TM.week[ws], cur = addDaysK(d.today, -new Date(d.today).getUTCDay());
+    const head = `<div class="tmnav"><button class="sbtn" id="tw-p">‹</button><b>${md(ws)} – ${md(addDaysK(ws, 6))}${ws === cur ? ' (이번 주)' : ''}</b><button class="sbtn" id="tw-n" ${ws >= cur ? 'disabled' : ''}>›</button></div>`;
+    const cell = (c) => {
+      if (c.status === 'future') return '<span class="c none"></span>';
+      const td = c.key === d.today ? ' td' : '';
+      if (c.status === '지각') return `<span class="c late${td}" title="${c.in}">${Number(c.weight).toFixed(1)}</span>`;
+      if (c.status === 'O') return `<span class="c ok${td}" title="${c.in}">✓</span>`;
+      if (c.status === '미체크') return `<span class="c wait${td}">·</span>`;
+      if (!c.status) return `<span class="c${td}"></span>`;
+      return `<span class="c${td}">${escH(c.status === '출장' ? '출' : c.status === '휴일' ? '휴' : c.status)}</span>`;
+    };
+    B.innerHTML = head + (rows ? `<div class="wk"><span></span>${['일','월','화','수','목','금','토'].map((x, i) => `<span class="h ${i ? '' : 'sun'}">${x}</span>`).join('')}<span class="h">합</span>
+      ${rows.map(r => `<span class="nm">${escH(r.name)}</span>${r.days.map(cell).join('')}<span class="s">${r.sum ? r.sum.toFixed(1) : ''}</span>`).join('')}</div>
+      <div class="lg"><span>✓ 정상</span><span style="color:var(--bad)">숫자 지각 가중치</span><span style="color:var(--warn)">· 미체크</span><span>P·출·Fab·휴 예외</span></div>` : '<p class="muted">불러오는 중…</p>');
+    $('tw-p').onclick = () => tmGo('week', addDaysK(ws, -7));
+    $('tw-n').onclick = () => tmGo('week', addDaysK(ws, 7));
+    return;
+  }
+  if (TM.tab === 'month') {
+    const m = TM.m, rows = TM.month[m], cur = d.today.slice(0, 7);
+    const [y, mo] = m.split('-').map(Number);
+    B.innerHTML = `<div class="tmnav"><button class="sbtn" id="tm-p">‹</button><b>${y}년 ${mo}월${m === cur ? ' (이번 달)' : ''}</b><button class="sbtn" id="tm-n" ${m >= cur ? 'disabled' : ''}>›</button></div>` +
+      (rows ? rows.map((r, i) => `<div class="mr"><span class="no">${i + 1}</span><b>${escH(r.name)}</b><span class="tm-t muted">지각 ${r.count}회</span><span class="tm-t muted">미체크 ${r.missing}</span><span class="w">${r.sum.toFixed(1)}</span></div>`).join('')
+            : '<p class="muted">불러오는 중…</p>');
+    $('tm-p').onclick = () => tmGo('month', addMonth(m, -1));
+    $('tm-n').onclick = () => tmGo('month', addMonth(m, 1));
+    return;
+  }
+  const R = d.requests, card = (q, pend) => `
+    <div class="rq">
+      <div class="rq-top"><b>${escH(q.name)} · ${escH(q.kindLabel)} · ${md(q.from)}${q.to && q.to !== q.from ? '~' + md(q.to) : ''}${q.time ? ' ' + escH(q.time) : ''}</b>
+        <span class="chip ${pend ? 'c-wait' : q.status === '승인' ? 'c-ok' : q.status === '반려' ? 'c-late' : 'c-ex'}">${pend ? '관리자 확인 대기' : escH(q.status)}</span></div>
+      <div class="rq-sub">${escH(q.reason)}${q.hasFile ? ' · 📎 증빙 첨부됨' : ''} · 요청 ${escH(q.at.slice(5, 16))}</div>
+      ${q.status === '반려' && q.note ? `<div class="rq-note">반려 사유: ${escH(q.note)}</div>` : ''}
+    </div>`;
+  B.innerHTML = `<p class="kv-l" style="margin:0 0 6px">확인 대기 ${R.pending.length}건</p><div class="llist" style="margin-top:0">${R.pending.map(q => card(q, true)).join('') || '<p class="muted">대기 중인 요청이 없어요</p>'}</div>
+    <p class="kv-l" style="margin:14px 0 6px">최근 30일 처리</p><div class="llist" style="margin-top:0">${R.done.map(q => card(q, false)).join('') || '<p class="muted">없어요</p>'}</div>`;
+}
+function addDaysK(k, n) { const t = new Date(k + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+
 const HOME_KEY = 'issl_att_home';
 function kstToday() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()); }
 function saveHome(name, today) { try { localStorage.setItem(HOME_KEY, JSON.stringify({ name, today })); } catch (e) {} }
@@ -536,6 +646,7 @@ async function init() {
     renderMine(r); renderRequests(r.requests); renderNotify(r.notify);
     if (!$('rq-from').value) $('rq-from').value = r.today;
     prefetchPrev(r);
+    if (r.team && r.team.leader) loadTeam(); else $('tm').classList.add('hidden');
   } catch (e) { if (!home) msg('서버에 연결할 수 없습니다: ' + e.message, 'err'); }
 }
 

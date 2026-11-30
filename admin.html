@@ -154,11 +154,18 @@ h2 b{font-weight:800}
 @media (max-width:640px){.drow{grid-template-columns:56px auto 1fr auto}.dreason{display:none}.rqgrid{grid-template-columns:1fr}}
 /* ---- 인원 관리 ---- */
 .mbr-list{padding:4px 14px}
-.mbr{display:grid;grid-template-columns:90px 64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.mbr{display:grid;grid-template-columns:80px 56px 160px 96px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.mbr .in.sm{height:32px;font-size:var(--cap);padding:0 10px}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.team{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.team-h{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700}
+.team-m{display:flex;flex-wrap:wrap;gap:4px}
+.team-m span{font-size:var(--cap);padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.team-m span.lead{background:var(--tint);color:var(--blue);font-weight:700}
 .mbr:first-child{border-top:none}
 .mbr-off .name{color:var(--muted)}
 .mbr-act{display:flex;gap:6px;justify-content:flex-end}
-@media (max-width:640px){.mbr{grid-template-columns:70px auto 1fr}.mbr .hint{grid-column:1/-1;order:3}.mbr-act{grid-column:1/-1;justify-content:flex-start}}
+@media (max-width:640px){.mbr{grid-template-columns:70px auto 1fr auto}.mbr .hint{grid-column:1/-1;order:3}.mbr-act{grid-column:1/-1;justify-content:flex-start;order:4}}
 /* ---- compact (전체 인원 한눈에) ---- */
 .hero-sm{grid-template-columns:auto minmax(0,1fr) auto;padding:16px 22px;gap:10px 24px}
 .hero-sm .hero-title{font-size:19px}
@@ -595,12 +602,17 @@ function renderReq() {
   });
 }
 
+const TEAMS = ['Embedded 설계팀', 'AI 알고리즘팀', 'System설계팀', 'ROIC 설계팀', 'Imager 설계팀'];
 function renderMember() {
   const M = D.members || [], on = M.filter(m => m.active), off = M.filter(m => !m.active);
   const row = (m) => `
     <div class="mbr ${m.active ? '' : 'mbr-off'}">
       <span class="name">${esc(m.name)}</span>
       <span class="mbr-st">${m.active ? '<span class="chip c-ok">사용</span>' : '<span class="chip c-ex">중지</span>'}</span>
+      <select class="in sm" data-team="${esc(m.name)}" aria-label="팀">
+        <option value="">팀 없음</option>${TEAMS.map(t => `<option ${m.team === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+      </select>
+      <button class="btn sm ${m.leader ? 'pri' : ''}" data-lead="${esc(m.name)}" data-on="${m.leader ? 0 : 1}" ${m.team ? '' : 'disabled'}>${m.leader ? '★ 팀장' : '팀장 지정'}</button>
       <span class="hint">${m.devices ? `기기 ${m.devices}` : '기기 없음'}${m.pending ? ` · 승인 대기 ${m.pending}` : ''} · ${m.push ? '<b style="color:var(--blue)">알림 켜짐</b>' : '알림 꺼짐'}</span>
       <span class="mbr-act">
         ${m.active ? `<button class="btn sm" data-mop="disable" data-nm="${esc(m.name)}">사용 중지</button>`
@@ -608,7 +620,17 @@ function renderMember() {
         <button class="btn sm danger" data-mop="delete" data-nm="${esc(m.name)}">삭제</button>
       </span>
     </div>`;
+  const teamBox = (t) => {
+    const ms = on.filter(m => m.team === t);
+    return `<div class="team"><div class="team-h"><span>${esc(t || '팀 없음')}</span><span class="hint">${ms.length}명</span></div>
+      <div class="team-m">${ms.length ? ms.sort((a, b) => b.leader - a.leader).map(m => `<span class="${m.leader ? 'lead' : ''}">${m.leader ? '★ ' : ''}${esc(m.name)}</span>`).join('') : '<span>없음</span>'}</div></div>`;
+  };
   $('t-member').innerHTML = `
+    <div class="card" style="padding:22px">
+      <div class="sec-head"><div><p class="kicker">Teams</p><h2><b>팀</b> 구성</h2></div>
+        <p class="hint">아래 목록에서 팀과 팀장을 정해요. <b>팀장</b>은 폰 출근 화면에서 팀원의 오늘·주간·월간 현황과 요청 내역을 볼 수 있어요 (승인은 관리자만)</p></div>
+      <div class="teams">${TEAMS.map(teamBox).join('')}${on.some(m => !m.team) ? teamBox('') : ''}</div>
+    </div>
     <div class="card" style="padding:22px">
       <div class="sec-head"><div><p class="kicker">Add member</p><h2><b>인원</b> 추가</h2></div></div>
       <div class="form" style="grid-template-columns:minmax(0,320px) max-content;justify-content:start">
@@ -636,6 +658,21 @@ function renderMember() {
       toast(name + ' 추가했어요'); load();
     } catch (e) {} finally { $('mb-add').disabled = false; }
   };
+  document.querySelectorAll('#t-member [data-team]').forEach(sel => sel.onchange = async () => {
+    sel.disabled = true;
+    try {
+      const r = await adminApi({ action: 'adminMember', op: 'team', name: sel.dataset.team, team: sel.value });
+      toast(r.ok ? `${sel.dataset.team} → ${sel.value || '팀 없음'}` : r.msg); load();
+    } catch (e) {} finally { sel.disabled = false; }
+  });
+  document.querySelectorAll('#t-member [data-lead]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const on1 = b.dataset.on === '1';
+      const r = await adminApi({ action: 'adminMember', op: 'leader', name: b.dataset.lead, on: on1 });
+      toast(r.ok ? (on1 ? `${b.dataset.lead}님을 팀장으로 지정했어요` : '팀장을 해제했어요') : r.msg); load();
+    } catch (e) {} finally { b.disabled = false; }
+  });
   document.querySelectorAll('#t-member [data-mop]').forEach(b => b.onclick = async () => {
     const op = b.dataset.mop, nm = b.dataset.nm;
     const ask = { disable: `${nm}님을 사용 중지할까요? 출근 체크·집계·알림에서 빠져요. 기록은 남아요.`,
