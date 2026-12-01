@@ -206,6 +206,7 @@ body.kb .tabbar{display:none}
 .foot{text-align:center}.foot a{color:var(--muted);font-size:12px}.foot .dotsep{color:var(--muted);font-size:12px;margin:0 8px}
 #t-status{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
 .grc{font-size:11px;color:var(--muted);font-weight:500}
+.t-ll{margin-top:3px;font-size:12px;font-weight:600;color:var(--blue);white-space:nowrap}
 .plc{display:inline-block;margin-right:5px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;vertical-align:1px}
 .pl{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:4px;font-size:9px;font-weight:800;font-style:normal;margin-right:3px}
 .pl-l{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
@@ -274,11 +275,11 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
         </div>
         <div class="row" style="margin-top:14px;align-items:flex-end">
           <div><div class="kv-l">오늘 출근</div><div class="big" id="t-in">-</div></div>
-          <div style="text-align:right"><div class="kv-l">기준 시각</div><div class="kv-v" style="font-size:18px" id="t-base">-</div></div>
+          <div style="text-align:right"><div class="kv-l">기준 시각</div><div class="kv-v" style="font-size:18px" id="t-base">-</div><div class="t-ll hidden" id="t-ll"></div></div>
         </div>
         <div class="kv">
           <div><div class="kv-l">퇴근 (늦퇴용)</div><div class="kv-v" id="t-out">-</div></div>
-          <div><div class="kv-l">위치</div><div class="kv-v">연구실 · 측정실</div></div>
+          <div><div class="kv-l">출근 위치</div><div class="kv-v" id="t-place">-</div></div>
         </div>
       </div>
       <div class="btns">
@@ -602,7 +603,10 @@ function renderToday(name, t) {
   $('t-in').classList.toggle('bad', t.status === '지각');
   const tOut = dayOut(t.out) ? t.out : '';
   $('t-out').textContent = tOut || '-';
-  $('t-base').textContent = (t.base || '-') + (t.lateLeave ? (t.llNote ? `  (늦퇴 적용 · ${t.llNote})` : '  (늦퇴 적용)') : '');
+  $('t-base').textContent = t.base || '-';
+  $('t-place').innerHTML = t.inPlace ? plChip(t.inPlace) : '-';
+  $('t-ll').textContent = t.lateLeave ? '★ 늦퇴 · ' + (t.llNote ? t.llNote.replace('전날 오전 ', '전날 ') : '적용') : '';
+  $('t-ll').classList.toggle('hidden', !t.lateLeave);
   $('t-status').innerHTML = badge(t.status, t.weight) + (t.grace ? '<small class="grc">⏱ 서버 응답 시간 고려 인정</small>' : '');
   todayCard = t;
   // 출근·퇴근 버튼 상태
@@ -737,7 +741,7 @@ async function renderWeekView() {
     if (d && d.status === '지각') { cnt++; sum += Number(d.weight); }
     if (d && d.status === '미체크') miss++;
     const right = k > today ? '<span class="muted">-</span>' : d ? badge(d.status, d.weight) : '<span class="muted">집계 전</span>';
-    const mid = d && d.in ? `출근 <b>${d.in}</b>${d.inPlace ? ' ' + plChip(d.inPlace) : ''}${d.base ? ` · 기준 ${d.base}` : ''}${d.lateLeave ? ' ★' + (d.llNote ? ` ${escH(d.llNote)}` : '') : ''}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${dayOut(d.out) ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' + (d.llNote ? ` · ${escH(d.llNote)}` : '') : '');
+    const mid = d && d.in ? `출근 <b>${d.in}</b>${d.inPlace ? ' ' + plChip(d.inPlace) : ''}${d.lateLeave ? ` <span style="color:var(--blue);white-space:nowrap;display:inline-block">★ ${(/(\d{2}:\d{2}) 퇴근/.exec(d.llNote || '') || ['', ''])[1] ? (/(\d{2}:\d{2}) 퇴근/.exec(d.llNote))[1] + ' 퇴근' : '늦퇴'}</span>` : ''}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${dayOut(d.out) ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' + (d.llNote ? ` · ${escH(d.llNote)}` : '') : '');
     return `<div class="wr${k === today ? ' td' : ''}"><span class="d"><b>${md(k)}</b> ${DOWK[i]}</span><span class="muted">${mid}</span>${right}</div>`;
   }).join('');
   setStat('wk-cnt', cnt, cnt + '회'); setStat('wk-sum', sum, sum.toFixed(1)); setStat('wk-miss', miss, miss + '일');
@@ -1068,7 +1072,7 @@ function tmFind(name, key) {
 function tmDetail(name, key) {
   const r = tmFind(name, key); if (!r || r.status === 'future') return;
   const dow = ['일','월','화','수','목','금','토'][new Date(key + 'T00:00:00Z').getUTCDay()];
-  const stTxt = !r.status ? '기록 없음' : r.status === '지각' ? `지각 ${Number(r.weight).toFixed(1)}${r.lateMin != null ? ` <small>(${r.lateMin}분 늦음)</small>` : ''}`
+  const stTxt = !r.status ? (key === TM.d.today ? '출근 전' : '미체크') : r.status === '지각' ? `지각 ${Number(r.weight).toFixed(1)}${r.lateMin != null ? ` <small>(${r.lateMin}분 늦음)</small>` : ''}`
               : r.status === 'O' ? '정상' : r.status === '미체크' ? '미체크 <small>(출근 체크 없음)</small>' : escH(r.status) + ' <small>(지각 집계 제외)</small>';
   const ov = r.ov && r.ov.edited ? [r.ov.status ? '상태 ' + (r.ov.status === 'O' ? '정상' : r.ov.status) : '', r.ov.time ? '출근 ' + r.ov.time : '', r.ov.ll ? '늦퇴 ' + r.ov.ll : ''].filter(Boolean).join(' · ') : '';
   const rows = [

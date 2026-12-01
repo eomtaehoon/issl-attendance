@@ -170,7 +170,7 @@ h2 b{font-weight:800}
 .dlg-act{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
 @media (max-width:520px){.dlg-grid{grid-template-columns:1fr}.dlg-wrap{align-items:flex-end;padding:0}.dlg{border-radius:20px 20px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
 .dlg-ov{margin:6px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 8%,transparent);color:var(--blue);font-size:var(--cap);font-weight:600}
-.plc{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0;vertical-align:3px}
+.plc{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;flex:none}
 .pl{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:5px;font-size:9.5px;font-weight:800}
 .pl-l{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
 .pl-m{background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#7c3aed}
@@ -205,7 +205,7 @@ h2 b{font-weight:800}
 .tile-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .tile-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .chip{font-size:11px;padding:1px 8px}
-.tile-bot{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.tile-bot{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .tile-time{font-size:19px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--blue)}
 .t-late .tile-time{color:var(--bad)}.t-wait .tile-time,.t-ex .tile-time{color:var(--muted);font-weight:600}
 .tile-base{font-size:11px;color:var(--muted);white-space:nowrap}
@@ -720,8 +720,8 @@ function renderToday() {
       <div class="tiles">${sorted.map(x => { const r = x.rec, k = kind(r); return `
         <div class="tile t-${k} edit" data-n="${esc(x.name)}" data-k="${esc(D.today)}" title="눌러서 수정">
           <div class="tile-top"><span class="tile-name">${esc(x.name)}</span>${chip(r)}</div>
-          <div class="tile-bot"><span class="tile-time">${r && r.in ? r.in : (k === 'ex' ? '' : '–')}${r && r.inPlace ? plChip(r.inPlace) : ''}</span>
-            <span class="tile-base">${r && r.base ? '기준 ' + r.base : ''}${r && r.lateLeave ? ' <b class="star">★</b>' : ''}</span></div>
+          <div class="tile-bot"><span class="tile-time">${r && r.in ? r.in : (k === 'ex' ? '' : '–')}</span>
+            ${r && r.inPlace ? plChip(r.inPlace) : ''}</div>
             ${r && r.lateLeave && llTime(r.llNote) ? `<span class="llo">★ ${llTime(r.llNote)} 퇴근</span>` : ''}
             ${r && r.grace ? `<span class="llo grc">⏱ 서버 응답 시간 고려 인정</span>` : ''}
         </div>`; }).join('')}</div>
