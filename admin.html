@@ -8,12 +8,14 @@
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <title>ISSL 출근부 관리</title>
+<script>/* 화면 테마: 저장된 선택(라이트/다크)을 그리기 전에 적용 — 깜빡임 방지 */try{var t=localStorage.getItem('issl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
 :root{--blue:#1f5ad6;--blue-d:#1749b3;--sky:#9fc3ff;--tint:#eaf2ff;--navy:#222a3a;
   --fg:#1f1e1d;--muted:#6b6a68;--bg:#ffffff;--page:#ffffff;--panel:#faf9f7;--line:#e7e5e1;--grid:#eeece8;
-  --ok:#2f8f5b;--warn:#c98a1b;--bad:#c4453c;--r:18px;
+  --ok:#2f8f5b;--warn:#b07810;--bad:#c4453c;--r:18px;--pro:#7c3aed;--pro-bg:rgba(139,92,246,.14);color-scheme:light;
   --cap:12.5px;--body:14px;--head:17px;--title:26px}
-@media (prefers-color-scheme:dark){:root{--fg:#ececec;--muted:#a3a3a0;--bg:#1f1e1d;--page:#1f1e1d;--panel:#262624;--line:#3a3936;--grid:#34332f;--tint:rgba(77,141,255,.16)}}
+:root[data-theme="dark"]{color-scheme:dark;--fg:#ececec;--muted:#a9a8a4;--bg:#1f1e1d;--page:#1b1b1a;--panel:#262624;--line:#3a3936;--grid:#34332f;--tint:rgba(77,141,255,.18);--ok:#4cc38a;--warn:#e0a63a;--bad:#f07a70;--blue:#3d78f2;--blue-d:#2f66dc;--pro:#b39dfa;--pro-bg:rgba(139,92,246,.22)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--fg:#ececec;--muted:#a9a8a4;--bg:#1f1e1d;--page:#1b1b1a;--panel:#262624;--line:#3a3936;--grid:#34332f;--tint:rgba(77,141,255,.18);--ok:#4cc38a;--warn:#e0a63a;--bad:#f07a70;--blue:#3d78f2;--blue-d:#2f66dc;--pro:#b39dfa;--pro-bg:rgba(139,92,246,.22)}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--fg);font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
   font-size:var(--body);line-height:1.6;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
@@ -55,6 +57,7 @@ h2 b{font-weight:800}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.pri:hover{background:var(--blue-d);color:#fff}
 .btn.sm{height:32px;padding:0 14px;font-size:var(--cap)}
+@media (max-width:420px){header .btn.sm{padding:0 9px;font-size:12px}}
 .btn.danger:hover{border-color:var(--bad);color:var(--bad)}
 .seg{display:inline-flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--fg) 6%,transparent);gap:2px;flex-wrap:wrap}
 .seg button{font-size:var(--cap);font-weight:600;border:none;background:none;color:var(--muted);padding:6px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
@@ -173,7 +176,7 @@ h2 b{font-weight:800}
 .plc{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;flex:none}
 .pl{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:5px;font-size:9.5px;font-weight:800}
 .pl-l{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
-.pl-m{background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#7c3aed}
+.pl-m{background:var(--pro-bg);color:var(--pro)}
 .dlist{padding:4px 16px}
 .drow{display:grid;grid-template-columns:minmax(60px,90px) minmax(0,1fr) 72px 78px auto;gap:10px;align-items:center;padding:9px 0;border-top:1px dashed var(--line)}
 .drow:first-child{border-top:none}
@@ -197,7 +200,9 @@ h2 b{font-weight:800}
 .mbr:first-child{border-top:none}
 .mbr-off .name{color:var(--muted)}
 .mbr-act{display:flex;gap:6px;justify-content:flex-end}
-@media (max-width:640px){.mbr{grid-template-columns:70px auto 1fr auto}.mbr .hint{grid-column:1/-1;order:3}.mbr-act{grid-column:1/-1;justify-content:flex-start;order:4}}
+@media (max-width:640px){.mbr{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"n s l" "t t t" "h a a";row-gap:8px}
+  .mbr .name{grid-area:n}.mbr .mbr-st{grid-area:s}.mbr select{grid-area:t;width:100%}.mbr [data-lead]{grid-area:l}.mbr .hint{grid-area:h}.mbr-act{grid-area:a}
+  .bc .pl{display:none}.bc.late .bt{display:none}.bc{gap:2px}}
 /* ---- compact (전체 인원 한눈에) ---- */
 .hero-sm{grid-template-columns:auto minmax(0,1fr) auto;padding:16px 22px;gap:10px 24px}
 .hero-sm .hero-title{font-size:19px}
@@ -295,6 +300,7 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
         <button class="tab" data-t="log">로그</button>
       </nav>
       <a class="btn sm" id="to-app" href="./" style="display:inline-flex;align-items:center;text-decoration:none">출근 화면</a>
+      <button class="btn sm" id="theme-btn" title="화면 모드: 시스템 → 라이트 → 다크 순서로 바뀌어요">시스템</button>
       <button class="btn sm hidden" id="refresh">새로고침</button>
       <button class="btn sm hidden" id="logout">로그아웃</button>
     </div>
@@ -329,12 +335,12 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
   <p class="dlg-ov hidden" id="dlg-ov"></p>
   <label class="field" style="margin-top:8px">상태</label>
   <div class="seg dlg-seg" id="dlg-st">
-    <button data-v="">평일</button><button data-v="P">P</button><button data-v="출장">출장</button><button data-v="Fab">Fab</button><button data-v="휴일">휴일</button>
+    <button data-v="">평일</button><button data-v="P">P</button><button data-v="출장">출장</button><button data-v="Fab">Fab</button><button data-v="병원">병원</button><button data-v="휴가">휴가</button><button data-v="휴일">휴일</button>
   </div>
   <p class="hint" id="dlg-st-h" style="margin:6px 0 10px"></p>
   <div class="dlg-grid">
     <label class="field">출근시각<input class="in" type="time" id="dlg-time"><span class="hint" id="dlg-time-h" style="font-weight:500"></span></label>
-    <label class="field">늦퇴<select class="in" id="dlg-ll"><option value="" id="dlg-ll-auto">기록 없음</option><option value="인정">인정</option><option value="불인정">불인정</option></select><span class="hint" id="dlg-ll-h" style="font-weight:500"></span></label>
+    <label class="field">전날 퇴근시간<input class="in" type="time" id="dlg-out"><span class="hint" id="dlg-ll-h" style="font-weight:500"></span></label>
   </div>
   <label class="field">메모<input class="in" id="dlg-memo" maxlength="200" placeholder="예: 출근 체크 누락 확인"></label>
   <p class="err" id="dlg-err"></p>
@@ -394,6 +400,18 @@ function progress(setText) {
 }
 /* opt.quiet: 미리 받기(prefetch)처럼 사용자가 기다리지 않는 요청은 표시하지 않음
    opt.label: 오래 걸릴 때 보여줄 문구, opt.note=false: 화면에 자체 진행 안내가 있으면 상단 안내 생략, opt.timeout: 응답이 없으면 포기하고 오류로 알림 (기본 30초) */
+
+/* ── 화면 테마 (시스템 / 라이트 / 다크) ── */
+const THEME_KEY = 'issl_theme';
+function getTheme() { try { const t = localStorage.getItem(THEME_KEY); return t === 'dark' || t === 'light' ? t : 'system'; } catch (e) { return 'system'; } }
+function setTheme(t) {
+  try { if (t === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-v]').forEach(b => b.classList.toggle('on', b.dataset.themeV === t));
+  const lb = document.getElementById('theme-btn'); if (lb) lb.textContent = ({ system: '◐ 시스템', light: '☀ 라이트', dark: '☾ 다크' })[t];
+}
+document.getElementById('theme-btn').onclick = () => { const o = ['system', 'light', 'dark']; setTheme(o[(o.indexOf(getTheme()) + 1) % 3]); };
+setTheme(getTheme());
 async function api(body, opt) {
   opt = opt || {};
   const btn = !opt.quiet && BUSY.btn && Date.now() - BUSY.at < 600 ? BUSY.btn : null;
@@ -478,7 +496,7 @@ function findRec(name, key) {
 }
 const ST_HINT = { '': '평일: 출근시각과 기준 시각으로 정상·지각을 계산해요.',
   O: '이전에 정상(O)으로 고정된 날이에요. 그대로 저장하면 유지되고, 평일을 누르면 출근시각으로 다시 계산해요.', P: 'P(사유): 지각 집계에서 빼요.', '출장': '출장: 지각 집계에서 빼요.',
-  Fab: 'Fab: 지각 집계에서 빼요.', '휴일': '휴일: 지각 집계에서 빼요.' };
+  Fab: 'Fab: 지각 집계에서 빼요.', '병원': '병원: 지각 집계에서 빼요.', '휴가': '휴가: 지각 집계에서 빼요.', '휴일': '휴일: 지각 집계에서 빼요.' };
 function openDay(name, key) {
   const r = findRec(name, key) || {}, ov = r.ov && r.ov.src === 'admin' && !r.ov.all ? r.ov : null;
   // 이미 관리자 수정이 있으면 그 값으로, 없으면 '자동'으로 시작 (정상은 체크 기록에서 온 것일 수 있어 자동)
@@ -488,15 +506,16 @@ function openDay(name, key) {
   $('dlg-k').textContent = `${key} (${dow})`; $('dlg-t').innerHTML = `<b>${esc(name)}</b> 기록 수정`;
   $('dlg-now').innerHTML = '현재: ' + (r.status ? `<b>${esc(r.status === '지각' ? '지각 ' + f1(r.weight) : r.status === 'O' ? '정상' : r.status)}</b>` : '<b>출근 전</b>') +
     (r.in ? ` · 출근 ${esc(r.in)}${r.inPlace ? ` (${esc(r.inPlace)})` : ''}` : '') + (r.base ? ` · 기준 ${esc(r.base)}` : '') + (r.grace ? ' · ⏱ 서버 응답 시간 고려 인정' : '') + (r.lateLeave ? ' · ★ 늦퇴 적용' + (r.llNote ? ` (${esc(r.llNote)})` : '') : '') + (dayOut(r.out) ? ` · 퇴근 ${esc(r.out)}` : '');
-  const ovTxt = ov ? [ov.status ? '상태 ' + (ov.status === 'O' ? '정상' : ov.status) : '', ov.time ? '출근 ' + ov.time + '으로 수정' : '', ov.ll ? '늦퇴 ' + ov.ll : ''].filter(Boolean).join(' · ') : '';
+  const ovTxt = ov ? [ov.status ? '상태 ' + (ov.status === 'O' ? '정상' : ov.status) : '', ov.time ? '출근 ' + ov.time + '으로 수정' : '', ov.ll ? (/^\d{1,2}:\d{2}$/.test(ov.ll) ? '전날 퇴근 ' + ov.ll + '으로 수정' : '늦퇴 ' + ov.ll) : ''].filter(Boolean).join(' · ') : '';
   $('dlg-ov').textContent = ov ? '✎ 관리자 수정 적용 중: ' + (ovTxt || '메모만') + (ov.memo ? ` — ${memoView(ov.memo)}` : '') : '';
   $('dlg-ov').classList.toggle('hidden', !ov);
   $('dlg-time').value = (ov && ov.time) || dlgCtx.checkIn || '';
-  // 늦퇴 '자동' 칸에는 실제 전날 퇴근 기록을 보여줌
-  const po = r.prevOut || '', am = /^오전 (\d{2}):/.exec(po), dowN = new Date(key + 'T00:00:00Z').getUTCDay();
-  $('dlg-ll-auto').textContent = po || '-- --:--';   // 전날 퇴근 체크 기록 (없으면 -- --:--)
-  dlgCtx.llAuto = !po ? '전날 퇴근 기록이 없어요' : (am && +am[1] >= 2 ? (dowN >= 1 && dowN <= 5 ? '전날 퇴근 기록 · 02:00 이후라 자동 늦퇴 (기준 12:05)' : '전날 퇴근 기록 · 늦퇴지만 주말이라 기준 그대로') : '전날 퇴근 기록 · 02:00 전이라 늦퇴 아님');
-  $('dlg-ll').value = ov ? ov.ll : ''; $('dlg-memo').value = ov ? ov.memo : ''; $('dlg-err').textContent = '';
+  // 전날 퇴근시간: 관리자 수정값 > 실제 퇴근 체크 기록 (이전 방식 '인정/불인정'은 그대로 유지)
+  const ovLL = ov ? ov.ll : '', isHM = /^\d{1,2}:\d{2}$/.test(ovLL);
+  dlgCtx.outRec = r.prevOutRecHM != null ? r.prevOutRecHM : (r.prevOutHM || ''); dlgCtx.outOv = isHM ? ovLL : ''; dlgCtx.legacy = ovLL && !isHM ? ovLL : '';
+  dlgCtx.dow = new Date(key + 'T00:00:00Z').getUTCDay();
+  $('dlg-out').value = dlgCtx.outOv || dlgCtx.outRec || '';
+  $('dlg-memo').value = ov ? ov.memo : ''; $('dlg-err').textContent = '';
   $('dlg-reset').classList.toggle('hidden', !ov);
   setDlgSt(dlgCtx.st); timeHint(); llHint();
   $('dlg').classList.remove('hidden');
@@ -510,11 +529,15 @@ function timeHint() {
     : `${chk} → 저장하면 ${v}으로 수정`;
 }
 function llHint() {
-  const v = $('dlg-ll').value;
-  $('dlg-ll-h').textContent = v === '인정' ? '이 날 기준을 12:05로 바꿔요' : v === '불인정' ? '전날 늦게 퇴근했어도 기준 10:05로 계산해요' : (dlgCtx.llAuto || '');
+  const c = dlgCtx, v = $('dlg-out').value, src = c.outRec ? `체크 기록 ${c.outRec}` : '퇴근 체크 기록 없음';
+  if (!v) { $('dlg-ll-h').textContent = c.legacy ? `이전 방식 '늦퇴 ${c.legacy}' 적용 중 · ${src}` : src; return; }
+  const m = +v.slice(0, 2) * 60 + +v.slice(3, 5), next = m < 600, ll = next && m >= 120, wd = c.dow >= 1 && c.dow <= 5;
+  const res = ll ? (wd ? '늦퇴 · 기준 12:05' : '늦퇴지만 주말이라 기준 그대로') : '늦퇴 아님';
+  const how = c.outOv && v === c.outOv ? ' · 관리자 수정값' : v === c.outRec ? ' · 체크 기록' : ` · 저장하면 수정 (${src})`;
+  $('dlg-ll-h').textContent = `${v}${next ? ' (그날 새벽·아침)' : ' (전날 밤)'} → ${res}${how}`;
 }
 $('dlg-time').addEventListener('input', () => dlgCtx && timeHint());
-$('dlg-ll').addEventListener('change', () => dlgCtx && llHint());
+$('dlg-out').addEventListener('input', () => dlgCtx && llHint());
 function setDlgSt(v) { dlgCtx.st = v; document.querySelectorAll('#dlg-st button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'O' && b.dataset.v === '')));
   $('dlg-time').disabled = !(v === '' || v === 'O'); $('dlg-st-h').textContent = ST_HINT[v] || ''; timeHint(); }
 document.querySelectorAll('#dlg-st button').forEach(b => b.onclick = () => setDlgSt(b.dataset.v));
@@ -526,7 +549,10 @@ async function saveDay(clear) {
   if (!dlgCtx) return;
   const c = dlgCtx, body = { action: 'adminSetDay', date: c.key, name: c.name };
   if (!clear) {
-    body.status = c.st; body.lateLeave = $('dlg-ll').value; body.memo = $('dlg-memo').value.trim();
+    const ov2 = $('dlg-out').value;
+    body.status = c.st; body.memo = $('dlg-memo').value.trim();
+    // 전날 퇴근시간은 바꿨거나 이미 수정값이 있을 때만 저장 (체크 기록 그대로면 자동 계산 유지)
+    body.lateLeave = ov2 && (ov2 !== c.outRec || c.outOv) ? ov2 : (c.legacy && (!ov2 || ov2 === c.outRec) ? c.legacy : '');
     const tm = $('dlg-time').value;
     // 시각을 바꿨거나 이미 관리자 수정 시각이 있을 때만 보냄 (체크 기록 그대로면 자동 계산 유지)
     if ((c.st === '' || c.st === 'O') && tm && (tm !== c.checkIn || (c.ov && c.ov.time))) body.time = tm;
@@ -773,7 +799,7 @@ function renderWeek() {
         <div class="bsum">${p.sum ? `<span class="chip c-late">${f1(p.sum)}<small> · ${p.count}회</small></span>` : '<span class="zero">–</span>'}</div>
       </div>`).join('')}
     </div></div>
-    <div class="legend"><span><span class="dot" style="background:var(--ok)"></span>정상</span><span><span class="dot" style="background:var(--bad)"></span>지각 (숫자 = 가중치)</span><span><span class="dot" style="background:var(--warn)"></span>미체크</span><span><span class="dot" style="background:var(--muted)"></span>휴일·P·출장·Fab</span><span><b class="star">★</b> 늦퇴 적용 (기준 12:05)</span><span><span class="pl pl-m">측</span> 측정실 출근 (표시 없으면 연구실)</span></div>`;
+    <div class="legend"><span><span class="dot" style="background:var(--ok)"></span>정상</span><span><span class="dot" style="background:var(--bad)"></span>지각 (숫자 = 가중치)</span><span><span class="dot" style="background:var(--warn)"></span>미체크</span><span><span class="dot" style="background:var(--muted)"></span>휴일·출장·Fab·병원·휴가·P</span><span><b class="star">★</b> 늦퇴 적용 (기준 12:05)</span><span><span class="pl pl-m">측</span> 측정실 출근 (표시 없으면 연구실)</span></div>`;
   document.querySelectorAll('#t-week .bc.edit').forEach(c => c.onclick = () => openDay(c.dataset.n, c.dataset.k));
   $('wk-prev').onclick = () => goWeek(addDays(weekStart, -7));
   $('wk-next').onclick = () => goWeek(addDays(weekStart, 7));
@@ -816,8 +842,10 @@ function renderMonth() {
 
 function rqRange(q) { return md(q.from) + (q.to && q.to !== q.from ? ' – ' + md(q.to) : '') + (q.time ? ' · ' + q.time : ''); }
 function rqApply(q) {
-  if (q.kind === 'time') return `${md(q.from)} 출근시각을 ${esc(q.time)}로 수정`;
+  if (q.kind === 'time') return `${md(q.from)} 출근시간을 ${esc(q.time)}로 수정`;
   if (q.kind === 'll') return `${md(q.from)} 늦퇴 인정 → ${md(addDays(q.from, 1))} 기준 12:05`;
+  if (q.kind === 'out') { const m = +String(q.time).slice(0, 2) * 60 + +String(q.time).slice(3, 5), next = m < 600;
+    return `${md(q.from)} 근무 퇴근을 ${next ? md(addDays(q.from, 1)) + ' ' : ''}${esc(q.time)}로 기록` + (next && m >= 120 ? ` → ${md(addDays(q.from, 1))} 늦퇴 기준 12:05` : ''); }
   const n = Math.round((Date.parse(q.to) - Date.parse(q.from)) / 86400000) + 1;
   return `${rqRange(q)} ${n}일을 ${esc(q.kind)}로 처리`;
 }
@@ -1025,7 +1053,7 @@ function renderDevice() {
 
 let exState = { status: 'P', who: '' };
 function renderExcept() {
-  const kinds = [['P','P (사유)'],['출장','출장'],['Fab','Fab'],['휴일','휴일'],['O','정상 처리'],['time','출근시각 수정'],['ll','늦퇴 인정']];
+  const kinds = [['P','P (기타)'],['출장','출장'],['Fab','Fab'],['병원','병원'],['휴가','휴가'],['휴일','휴일'],['O','정상 처리'],['time','출근시간 수정'],['out','퇴근시간 수정']];
   $('t-except').innerHTML = `
     <div class="card" style="padding:22px">
       <div class="sec-head"><div><p class="kicker">Add exception</p><h2><b>예외</b> 추가</h2></div></div>
@@ -1033,18 +1061,19 @@ function renderExcept() {
       <div class="form" style="margin-top:16px">
         <label class="field">날짜<input class="in" type="date" id="ex-date" value="${D.today}"></label>
         <label class="field">대상<select class="in" id="ex-name"><option value="">선택</option><option value="전체">전체 (공휴일 등)</option>${D.names.map(n => `<option ${exState.who === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-        <label class="field ${exState.status === 'time' ? '' : 'hidden'}" id="ex-time-wrap">실제 출근시각<input class="in" type="time" id="ex-time"></label>
+        <label class="field ${exState.status === 'time' || exState.status === 'out' ? '' : 'hidden'}" id="ex-time-wrap"><span id="ex-time-t">${exState.status === 'out' ? '실제 퇴근시간' : '실제 출근시간'}</span><input class="in" type="time" id="ex-time"></label>
         <label class="field">메모 (선택)<input class="in" id="ex-memo" placeholder="학회, 병원"></label>
         <button class="btn pri" id="ex-add">추가</button>
       </div>
       <p class="err" id="ex-err" style="margin-top:8px"></p>
-      <p class="hint">늦퇴 인정은 기준이 바뀌는 <b>다음날</b> 날짜로 넣어요. 같은 날 개인 예외가 있으면 '전체'보다 우선해요.</p>
+      <p class="hint">퇴근시간 수정은 <b>근무한 날</b>을 고르고 실제 퇴근시간을 넣어요 (10:00 전이면 다음날 새벽·아침, 02:00 이후면 다음 평일 늦퇴). 같은 날 개인 예외가 있으면 '전체'보다 우선해요.</p>
     </div>
     <div class="band">
       <div class="sec-head"><div><p class="kicker">Recent</p><h2><b>최근 예외</b> (60일)</h2></div><p class="hint">총 <b>${D.exceptions.length}</b>건</p></div>
       ${D.exceptions.length ? `<div class="grid">${D.exceptions.map(e => {
-          const what = e.status || (e.time ? '출근 ' + e.time : '') || (e.lateLeave ? '늦퇴 ' + e.lateLeave : '');
-          const extra = [e.time && e.status ? '출근 ' + e.time : '', e.lateLeave && (e.status || e.time) ? '늦퇴 ' + e.lateLeave : '', memoView(e.memo)].filter(Boolean).join(' · ');
+          const llT = (v) => /^\d{1,2}:\d{2}$/.test(v || '') ? '전날 퇴근 ' + v : '늦퇴 ' + v;
+          const what = e.status || (e.time ? '출근 ' + e.time : '') || (e.lateLeave ? llT(e.lateLeave) : '');
+          const extra = [e.time && e.status ? '출근 ' + e.time : '', e.lateLeave && (e.status || e.time) ? llT(e.lateLeave) : '', memoView(e.memo)].filter(Boolean).join(' · ');
           const rid = (/R\d{6}-[0-9a-f]{10}/.exec(e.memo || '') || [''])[0];
           return `<div class="card pcard"${rid ? ` title="요청 번호 ${rid} (요청 시트에서 찾을 때)"` : ''}>
             <div class="row"><span class="name">${esc(e.name)}</span><span class="chip ${e.name === '전체' ? 'c-blue' : 'c-tint'}">${esc(what)}</span></div>
@@ -1055,7 +1084,8 @@ function renderExcept() {
   document.querySelectorAll('#ex-kind button').forEach(c => c.onclick = () => {
     exState.status = c.dataset.v;
     document.querySelectorAll('#ex-kind button').forEach(x => x.classList.toggle('on', x === c));
-    $('ex-time-wrap').classList.toggle('hidden', exState.status !== 'time');
+    $('ex-time-wrap').classList.toggle('hidden', !['time', 'out'].includes(exState.status));
+    $('ex-time-t').textContent = exState.status === 'out' ? '실제 퇴근시간' : '실제 출근시간';
     $('ex-err').textContent = '';
   });
   ['ex-date','ex-name','ex-time'].forEach(id => $(id).oninput = () => $('ex-err').textContent = '');
@@ -1063,11 +1093,11 @@ function renderExcept() {
     const date = $('ex-date').value, name = $('ex-name').value, time = $('ex-time').value;
     if (!date) return $('ex-err').textContent = '날짜를 선택하세요';
     if (!name) return $('ex-err').textContent = '대상을 선택하세요';
-    if (exState.status === 'time' && !time) return $('ex-err').textContent = '출근시각을 입력하세요';
-    if (name === '전체' && ['time','ll'].includes(exState.status)) return $('ex-err').textContent = '출근시각 수정과 늦퇴 인정은 개인별로 넣어요';
+    if (['time', 'out'].includes(exState.status) && !time) return $('ex-err').textContent = exState.status === 'out' ? '퇴근시간을 입력하세요' : '출근시간을 입력하세요';
+    if (name === '전체' && ['time','out'].includes(exState.status)) return $('ex-err').textContent = '출근·퇴근시간 수정은 개인별로 넣어요';
     const body = { action: 'adminAddException', date, name, memo: $('ex-memo').value,
-      status: ['time','ll'].includes(exState.status) ? '' : exState.status,
-      time: exState.status === 'time' ? time : '', lateLeave: exState.status === 'll' ? '인정' : '' };
+      status: ['time','out'].includes(exState.status) ? '' : exState.status,
+      time: exState.status === 'time' ? time : '', outTime: exState.status === 'out' ? time : '' };
     $('ex-add').disabled = true;
     try { const r = await adminApi(body); if (!r.ok) return $('ex-err').textContent = r.msg; exState.who = name; toast('추가했어요'); load(); }
     finally { $('ex-add').disabled = false; }

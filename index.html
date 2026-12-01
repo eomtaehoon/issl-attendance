@@ -15,10 +15,12 @@
 <link rel="dns-prefetch" href="https://www.gstatic.com">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<script>/* 화면 테마: 저장된 선택(라이트/다크)을 그리기 전에 적용 — 깜빡임 방지 */try{var t=localStorage.getItem('issl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
 :root{--blue:#1f5ad6;--blue-d:#1749b3;--sky:#9fc3ff;--tint:#eaf2ff;--navy:#222a3a;
-  --fg:#1f1e1d;--muted:#6b6a68;--bg:#ffffff;--page:#f6f5f2;--line:#e7e5e1;--ok:#2f8f5b;--warn:#c98a1b;--bad:#c4453c;--r:18px}
-@media (prefers-color-scheme:dark){:root{--fg:#ececec;--muted:#a3a3a0;--bg:#262624;--page:#1f1e1d;--line:#3a3936;--tint:rgba(77,141,255,.16)}}
+  --fg:#1f1e1d;--muted:#6b6a68;--bg:#ffffff;--page:#f6f5f2;--line:#e7e5e1;--ok:#2f8f5b;--warn:#b07810;--bad:#c4453c;--r:18px;--pro:#7c3aed;--pro-bg:rgba(139,92,246,.14);color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark;--fg:#ececec;--muted:#a9a8a4;--bg:#262624;--page:#1b1b1a;--line:#3a3936;--tint:rgba(77,141,255,.18);--ok:#4cc38a;--warn:#e0a63a;--bad:#f07a70;--blue:#3d78f2;--blue-d:#2f66dc;--pro:#b39dfa;--pro-bg:rgba(139,92,246,.22)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--fg:#ececec;--muted:#a9a8a4;--bg:#262624;--page:#1b1b1a;--line:#3a3936;--tint:rgba(77,141,255,.18);--ok:#4cc38a;--warn:#e0a63a;--bad:#f07a70;--blue:#3d78f2;--blue-d:#2f66dc;--pro:#b39dfa;--pro-bg:rgba(139,92,246,.22)}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--fg);font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
   font-size:14px;line-height:1.6;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
@@ -68,6 +70,7 @@ select:focus,input:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,tra
 .sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:12px}
 .seg{display:inline-flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--fg) 6%,transparent);gap:2px}
 .seg button{font-family:inherit;font-size:12.5px;font-weight:600;border:none;background:none;color:var(--muted);padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+#theme-seg{display:flex}#theme-seg button{flex:1;padding:8px 6px;font-size:13px}
 .seg button.on{background:var(--bg);color:var(--blue);box-shadow:0 1px 3px rgba(16,24,40,.12)}
 .seg button:disabled{opacity:.35;cursor:default}
 .mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -95,9 +98,11 @@ select:focus,input:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,tra
 .kinds{display:flex;flex-wrap:wrap;gap:6px}
 .kinds button{font-family:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:7px 13px;border-radius:999px;cursor:pointer}
 .kinds button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.kinds.sub button.on{background:var(--tint);border-color:var(--blue);color:var(--blue)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .two input{min-width:0;padding:0 10px;font-size:15px}
 .two label{min-width:0}
+.two.one{grid-template-columns:minmax(0,1fr)}
 /* iOS Safari: 날짜·시간 입력칸이 자체 최소 폭을 고집해 카드 밖으로 넘치는 문제 */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;text-align:left;line-height:44px}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
@@ -155,6 +160,7 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
 .mr:first-child{border-top:none}
 .mr .no{color:var(--muted);font-size:12px;text-align:center}
 .mr .w{font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
+.mr .w.z{color:var(--muted);font-weight:600}
 .pg{display:flex;flex-direction:column;gap:14px}
 .hero{position:relative}
 .hero-btn{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;border:none;
@@ -170,7 +176,7 @@ body.tabs .msg{position:fixed;left:16px;right:16px;bottom:calc(78px + env(safe-a
   box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer}
 body.kb .msg{bottom:16px}
 .mstat.zero .v{color:var(--muted)!important}
-.lt-verdict{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;margin-top:4px}
+.lt-verdict{display:block;padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;margin-top:4px}
 .lt-verdict.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
 .lt-verdict.no{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
 .lt-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 2px;border-top:1px dashed var(--line);font-size:13.5px}
@@ -210,7 +216,7 @@ body.kb .tabbar{display:none}
 .plc{display:inline-block;margin-right:5px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;vertical-align:1px}
 .pl{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:4px;font-size:9px;font-weight:800;font-style:normal;margin-right:3px}
 .pl-l{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
-.pl-m{background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#7c3aed}
+.pl-m{background:var(--pro-bg);color:var(--pro)}
 .wk .c .lp{position:absolute;bottom:-3px;right:-3px;width:12px;height:12px;border-radius:4px;font-size:8px;font-weight:800;font-style:normal;display:flex;align-items:center;justify-content:center}
 .nd{display:block}
 .nd summary{display:flex;gap:8px;align-items:center;list-style:none;cursor:pointer}
@@ -218,6 +224,8 @@ body.kb .tabbar{display:none}
 .nd summary .more{margin-left:auto;color:var(--blue);font-weight:600;white-space:nowrap}
 .nd[open] summary .more{display:none}
 .nd p{margin:6px 0 0 22px}
+.lt-pl{display:block;margin-top:2px;font-size:12.5px;font-weight:600;opacity:.85}
+.fhint{display:block;margin-top:5px;font-size:12px;font-weight:500;color:var(--muted)}
 /* 진행 표시 */
 .boot{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:34px 18px;color:var(--blue);font-weight:600}
 .boot small{flex-basis:100%;text-align:center;color:var(--muted);font-weight:500}
@@ -333,7 +341,7 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
       </div>
       <div class="note hidden" id="my-start" style="margin-bottom:10px"></div>
       <div class="cal" id="my-cal"></div>
-      <div class="lg"><span><i style="background:var(--ok)"></i>정상</span><span><i style="background:var(--bad)"></i>지각 (가중치)</span><span><i style="background:var(--warn)"></i>미체크</span><span><i style="background:var(--muted)"></i>휴일·P·출장·Fab</span><span><b style="color:var(--blue)">★</b> 늦퇴 적용</span></div>
+      <div class="lg"><span><i style="background:var(--ok)"></i>정상</span><span><i style="background:var(--bad)"></i>지각 (가중치)</span><span><i style="background:var(--warn)"></i>미체크</span><span><i style="background:var(--muted)"></i>휴일·출장·Fab·병원·휴가·P</span><span><b style="color:var(--blue)">★</b> 늦퇴 적용</span></div>
       <div class="llist" id="my-list"></div>
       <p class="muted" style="margin-top:10px">본인 기록만 보여요. 기록이 틀렸으면 아래에서 예외를 요청하세요.</p>
     </div>
@@ -344,17 +352,18 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
     <div class="card" id="rq">
       <p class="kicker ck">Request</p>
       <h2><b>예외</b> 요청</h2>
-      <p class="muted" style="margin-top:4px">관리자가 승인하면 출근부에 반영돼요. 증빙(진단서 사진, 출장 확인 등)을 함께 첨부할 수 있어요.</p>
+      <p class="muted" style="margin-top:4px">관리자가 승인하면 출근부에 반영돼요. 증빙(진단서 사진 등)을 함께 첨부할 수 있어요.</p>
       <label class="field">종류</label>
       <div class="kinds" id="rq-kind">
-        <button data-v="P">P (사유)</button><button data-v="출장">출장</button><button data-v="Fab">Fab</button>
-        <button data-v="time">출근시각 수정</button><button data-v="ll">늦퇴 인정</button>
+        <button data-v="P">P (사유)</button><button data-v="time">출근시간 수정</button><button data-v="out">퇴근시간 수정</button>
       </div>
+      <div class="hidden" id="rq-sub-w"><label class="field">사유 종류</label>
+        <div class="kinds sub" id="rq-sub"><button data-s="출장">출장</button><button data-s="Fab">Fab</button><button data-s="병원">병원</button><button data-s="휴가">휴가</button><button data-s="P">기타</button></div></div>
       <div class="two">
         <label class="field" id="rq-from-l">시작일<input type="date" id="rq-from"></label>
         <label class="field" id="rq-to-l">종료일<input type="date" id="rq-to"></label>
       </div>
-      <label class="field hidden" id="rq-time-l">실제 출근시각<input type="time" id="rq-time"></label>
+      <label class="field hidden" id="rq-time-l"><span id="rq-time-t">실제 출근시간</span><input type="time" id="rq-time"><span class="fhint" id="rq-time-h"></span></label>
       <label class="field">사유<textarea id="rq-reason" maxlength="300" placeholder="병원 진료, 학회 참석 등"></textarea></label>
       <label class="field">증빙 (선택 · 사진 또는 PDF)</label>
       <label class="file" id="rq-file-box"><input type="file" id="rq-file" accept="image/*,application/pdf"><span id="rq-file-txt">사진 찍기 / 파일 선택</span></label>
@@ -389,6 +398,12 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
       <p class="ferr" id="nt-err"></p>
 
     </div>
+      <div class="card" id="disp">
+        <p class="kicker ck">Display</p>
+        <h2><b>화면</b> 모드</h2>
+        <div class="seg" id="theme-seg" style="margin-top:10px"><button data-theme-v="system">시스템 설정</button><button data-theme-v="light">라이트</button><button data-theme-v="dark">다크</button></div>
+        <p class="muted" style="margin-top:8px">시스템 설정은 폰의 다크 모드를 따라가요.</p>
+      </div>
       <div class="card" id="loc">
         <p class="kicker ck">Location</p>
         <h2><b>위치</b> 테스트</h2>
@@ -543,6 +558,18 @@ function progress(setText) {
 }
 /* opt.quiet: 미리 받기(prefetch)처럼 사용자가 기다리지 않는 요청은 표시하지 않음
    opt.label: 오래 걸릴 때 보여줄 문구, opt.note=false: 화면에 자체 진행 안내가 있으면 상단 안내 생략, opt.timeout: 응답이 없으면 포기하고 오류로 알림 (기본 30초) */
+
+/* ── 화면 테마 (시스템 / 라이트 / 다크) ── */
+const THEME_KEY = 'issl_theme';
+function getTheme() { try { const t = localStorage.getItem(THEME_KEY); return t === 'dark' || t === 'light' ? t : 'system'; } catch (e) { return 'system'; } }
+function setTheme(t) {
+  try { if (t === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-v]').forEach(b => b.classList.toggle('on', b.dataset.themeV === t));
+  const lb = document.getElementById('theme-btn'); if (lb) lb.textContent = ({ system: '◐ 시스템', light: '☀ 라이트', dark: '☾ 다크' })[t];
+}
+document.querySelectorAll('[data-theme-v]').forEach(b => b.onclick = () => setTheme(b.dataset.themeV));
+setTheme(getTheme());
 async function api(body, opt) {
   opt = opt || {};
   const btn = !opt.quiet && BUSY.btn && Date.now() - BUSY.at < 600 ? BUSY.btn : null;
@@ -736,7 +763,7 @@ function renderMine(r) {
   }
   $('my-cal').innerHTML = html;
   const lates = r.days.filter(d => d.status === '지각').reverse();
-  $('my-list').innerHTML = lates.map(d => `<div class="li"><span>${d.key.slice(5).replace('-', '.')} (${d.dow}) · 출근 <b>${d.in}</b> · 기준 ${d.base}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${d.lateLeave ? ' ★' + (d.llNote ? ` (${escH(d.llNote)})` : '') : ''}</span><b style="color:var(--bad)">${Number(d.weight).toFixed(1)}</b></div>`).join('');
+  $('my-list').innerHTML = lates.map(d => `<div class="li"><span>${d.key.slice(5).replace('-', '.')} (${d.dow}) · 출근 <b>${d.in}</b> · 기준 ${d.base}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${d.lateLeave ? ` <span style="color:var(--blue);white-space:nowrap">★ ${llTimeOf(d.llNote) ? llTimeOf(d.llNote) + ' 퇴근' : '늦퇴'}</span>` : ''}</span><b style="color:var(--bad)">${Number(d.weight).toFixed(1)}</b></div>`).join('');
 }
 /* ---------- 주간 보기 (월별 데이터를 이어 붙여 그 주 7일을 보여줌) ---------- */
 let myWeek = '';
@@ -795,14 +822,29 @@ document.querySelectorAll('#rec-mode button').forEach(b => b.onclick = () => {
 });
 
 /* ---------- 예외 요청 ---------- */
-let rqKind = '', rqFile = null;
-const RQ_HINT = { time: '출근 체크를 깜빡한 날', ll: '늦퇴한 날 (퇴근 체크를 못 한 날)' };
+let rqKind = '', rqSub = '', rqFile = null;
+document.querySelectorAll('#rq-sub button').forEach(b => b.onclick = () => {
+  rqSub = b.dataset.s; document.querySelectorAll('#rq-sub button').forEach(x => x.classList.toggle('on', x === b)); $('rq-err').textContent = '';
+  $('rq-reason').placeholder = { '출장': '학회 참석 (부산)', 'Fab': '측정 장비 사용', '병원': '병원 진료', '휴가': '개인 휴가', 'P': '사유를 적어 주세요' }[rqSub];
+});
+const RQ_HINT = { time: '출근 체크를 깜빡한 날', out: '퇴근 체크를 못 한 근무일' };
+function outHint() {
+  const t = $('rq-time').value; if (rqKind !== 'out') { $('rq-time-h').textContent = ''; return; }
+  if (!t) { $('rq-time-h').textContent = '10:00 전 시각은 다음날 새벽·아침 퇴근으로 처리돼요'; return; }
+  const m = +t.slice(0, 2) * 60 + +t.slice(3, 5), from = $('rq-from').value;
+  const nd = from ? md(addDaysK(from, 1)) : '다음날';
+  $('rq-time-h').textContent = m < 600 ? `${nd} ${t} 퇴근으로 기록 · ${m >= 120 ? '늦퇴 인정 (다음 평일 기준 12:05)' : '02:00 전이라 늦퇴 아님'}`
+                                       : `${from ? md(from) : '그날'} ${t} 퇴근으로 기록 · 늦퇴 아님`;
+}
 function setKind(v) {
   rqKind = v;
   document.querySelectorAll('#rq-kind button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  const single = v === 'time' || v === 'll';
-  $('rq-to-l').classList.toggle('hidden', single);
-  $('rq-time-l').classList.toggle('hidden', v !== 'time');
+  const single = v === 'time' || v === 'out';
+  $('rq-to-l').classList.toggle('hidden', single); $('rq-from-l').parentElement.classList.toggle('one', single);
+  $('rq-time-l').classList.toggle('hidden', !single);
+  $('rq-time-t').textContent = v === 'out' ? '실제 퇴근시간' : '실제 출근시간';
+  $('rq-sub-w').classList.toggle('hidden', v !== 'P');
+  outHint();
   $('rq-from-l').firstChild.textContent = single ? RQ_HINT[v] : '시작일';
   if (single && myToday) $('rq-from').max = myToday; else $('rq-from').removeAttribute('max');   // 지난 날짜는 모든 종류 가능
   $('rq-err').textContent = '';
@@ -811,7 +853,7 @@ document.querySelectorAll('#rq-kind button').forEach(b => b.onclick = () => setK
 $('rq-from').addEventListener('change', () => {   // 종료일이 비었거나 시작일보다 앞이면 시작일로 맞춤
   if (!$('rq-to').value || $('rq-to').value < $('rq-from').value) $('rq-to').value = $('rq-from').value;
 });
-['rq-from','rq-to','rq-time','rq-reason'].forEach(id => $(id).addEventListener('input', () => $('rq-err').textContent = ''));
+['rq-from','rq-to','rq-time','rq-reason'].forEach(id => $(id).addEventListener('input', () => { $('rq-err').textContent = ''; outHint(); }));
 function readAsDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
 async function compressImage(f) {
   const url = await readAsDataURL(f);
@@ -838,17 +880,18 @@ $('rq-file').onchange = async () => {
   } catch (e) { $('rq-err').textContent = '파일을 읽을 수 없어요. 다른 파일을 선택하세요'; }
 };
 $('rq-btn').onclick = async () => {
-  const from = $('rq-from').value, single = rqKind === 'time' || rqKind === 'll';
+  const from = $('rq-from').value, single = rqKind === 'time' || rqKind === 'out';
   const to = single ? from : ($('rq-to').value || from), time = $('rq-time').value, reason = $('rq-reason').value.trim();
   if (!rqKind) return $('rq-err').textContent = '종류를 선택하세요';
+  if (rqKind === 'P' && !rqSub) return $('rq-err').textContent = '사유 종류를 선택하세요 (출장·Fab·병원·휴가·기타)';
   if (!from) return $('rq-err').textContent = '날짜를 선택하세요';
   if (to < from) return $('rq-err').textContent = '종료일이 시작일보다 빨라요';
-  if (single && myToday && from > myToday) return $('rq-err').textContent = '출근시각 수정과 늦퇴 인정은 오늘이나 지난 날짜만 가능해요';
-  if (rqKind === 'time' && !time) return $('rq-err').textContent = '실제 출근시각을 입력하세요';
+  if (single && myToday && from > myToday) return $('rq-err').textContent = '출근·퇴근시간 수정은 오늘이나 지난 날짜만 가능해요';
+  if (single && !time) return $('rq-err').textContent = rqKind === 'out' ? '실제 퇴근시간을 입력하세요' : '실제 출근시간을 입력하세요';
   if (reason.length < 2) return $('rq-err').textContent = '사유를 입력하세요';
   $('rq-btn').disabled = true; $('rq-btn').textContent = rqFile ? '업로드 중…' : '보내는 중…';
   try {
-    const r = await api({ action: 'myRequest', token: localStorage.getItem(TOKEN_KEY), kind: rqKind, from, to, time, reason, file: rqFile },
+    const r = await api({ action: 'myRequest', token: localStorage.getItem(TOKEN_KEY), kind: rqKind === 'P' ? rqSub : rqKind, from, to, time, reason, file: rqFile },
                         { label: rqFile ? '증빙 올리는 중' : '요청 보내는 중', timeout: rqFile ? 90000 : 30000 });
     if (!r.ok) { $('rq-err').textContent = r.msg; return; }
     msg(r.msg, 'ok'); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -954,7 +997,7 @@ $('loc-btn').onclick = async () => {
     if (!r.ok) { $('loc-st').textContent = r.msg || '확인하지 못했어요'; return; }
     $('loc-st').textContent = `오차 약 ${r.acc}m (허용 ${r.maxAcc}m 이하)`;
     $('loc-res').innerHTML =
-      `<div class="lt-verdict ${r.pass ? 'ok' : 'no'}">${r.pass ? '✓ 지금 출근 체크하면 성공해요 · ' + escH(r.places.find(p => p.inside).name) : '✕ 지금은 체크가 안 돼요'}</div>` +
+      `<div class="lt-verdict ${r.pass ? 'ok' : 'no'}">${r.pass ? '✓ 지금 출근 체크하면 성공해요<span class="lt-pl">' + escH(r.places.find(p => p.inside).name) + '</span>' : '✕ 지금은 체크가 안 돼요'}</div>` +
       (r.pass ? '' : `<p class="muted" style="margin:6px 2px 0">${escH(r.why)}</p>`) +
       `<div style="margin-top:8px">${r.places.map(p => `<div class="lt-row"><span>${escH(p.name)}</span><span class="d">${fmtDist(p.dist)}</span>
          <span class="chip ${p.inside ? 'c-ok' : 'c-ex'}">${p.inside ? '범위 안' : '반경 ' + p.radius + 'm 밖'}</span></div>`).join('')}</div>` +
@@ -1066,11 +1109,11 @@ function renderTeam() {
       if (c.status === 'O') return b(' ok', '✓');
       if (c.status === '미체크') return b(' wait', '·');
       if (!c.status) return b('', '');
-      return b('', escH(c.status === '출장' ? '출' : c.status === '휴일' ? '휴' : c.status));
+      return b('', escH(({ '출장': '출', '휴일': '휴', '병원': '병', '휴가': '가' })[c.status] || c.status));
     };
     B.innerHTML = head + (rows ? `<div class="wk"><span></span>${['일','월','화','수','목','금','토'].map((x, i) => `<span class="h ${i ? '' : 'sun'}">${x}</span>`).join('')}<span class="h">합</span>
       ${rows.map(r => `<span class="nm">${escH(r.name)}</span>${r.days.map(c => cell(c, r.name)).join('')}<span class="s">${r.sum ? r.sum.toFixed(1) : ''}</span>`).join('')}</div>
-      <div class="lg"><span>✓ 정상</span><span style="color:var(--bad)">숫자 지각 가중치</span><span style="color:var(--warn)">· 미체크</span><span>P·출·Fab·휴 예외</span><span style="color:var(--blue)">★ 늦퇴</span><span><i class="pl pl-m">측</i> 측정실 출근</span></div>` : '<p class="muted">불러오는 중…</p>');
+      <div class="lg"><span>✓ 정상</span><span style="color:var(--bad)">숫자 지각 가중치</span><span style="color:var(--warn)">· 미체크</span><span>P·출(장)·Fab·병(원)·가(휴가)·휴(일)</span><span style="color:var(--blue)">★ 늦퇴</span><span><i class="pl pl-m">측</i> 측정실 출근</span></div>` : '<p class="muted">불러오는 중…</p>');
     B.querySelectorAll('.wk button.c').forEach(el => el.onclick = () => tmDetail(el.dataset.n, el.dataset.k));
     if (rows) tmPrefetch('week', addDaysK(ws, -7));
     $('tw-p').onclick = () => tmGo('week', addDaysK(ws, -7));
@@ -1081,7 +1124,7 @@ function renderTeam() {
     const m = TM.m, rows = TM.month[m], cur = d.today.slice(0, 7);
     const [y, mo] = m.split('-').map(Number);
     B.innerHTML = `<div class="tmnav"><button class="sbtn" id="tm-p">‹</button><b>${y}년 ${mo}월${m === cur ? ' (이번 달)' : ''}</b><button class="sbtn" id="tm-n" ${m >= cur ? 'disabled' : ''}>›</button></div>` +
-      (rows ? rows.map((r, i) => `<div class="mr"><span class="no">${i + 1}</span><b>${escH(r.name)}</b><span class="tm-t muted">지각 ${r.count}회</span><span class="tm-t muted">미체크 ${r.missing}</span><span class="w">${r.sum.toFixed(1)}</span></div>`).join('')
+      (rows ? rows.map((r, i) => `<div class="mr"><span class="no">${i + 1}</span><b>${escH(r.name)}</b><span class="tm-t muted">지각 ${r.count}회</span><span class="tm-t muted">미체크 ${r.missing}</span><span class="w${r.sum ? '' : ' z'}">${r.sum.toFixed(1)}</span></div>`).join('')
             : '<p class="muted">불러오는 중…</p>');
     if (rows) tmPrefetch('month', addMonth(m, -1));
     $('tm-p').onclick = () => tmGo('month', addMonth(m, -1));
@@ -1130,6 +1173,7 @@ function tmDetail(name, key) {
 function tmClose() { $('tdet').classList.add('hidden'); }
 $('tdet').addEventListener('click', (e) => { if (e.target === $('tdet')) tmClose(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tmClose(); });
+const llTimeOf = (n) => (/(\d{2}:\d{2}) 퇴근/.exec(n || '') || ['', ''])[1];
 const plCls = (p) => p === '측정실' ? 'pl-m' : 'pl-l';
 const plChip = (p) => `<span class="plc ${plCls(p)}">${escH(p)}</span>`;
 function addDaysK(k, n) { const t = new Date(k + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
