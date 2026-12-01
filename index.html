@@ -22,7 +22,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--fg:#ececec;--muted:#a9a8a4;--bg:#262624;--page:#1b1b1a;--line:#3a3936;--tint:rgba(77,141,255,.18);--ok:#4cc38a;--warn:#e0a63a;--bad:#f07a70;--blue:#3d78f2;--blue-d:#2f66dc;--pro:#b39dfa;--pro-bg:rgba(139,92,246,.22)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--fg:#ececec;--muted:#a9a8a4;--bg:#262624;--page:#1b1b1a;--line:#3a3936;--tint:rgba(77,141,255,.18);--ok:#4cc38a;--warn:#e0a63a;--bad:#f07a70;--blue:#3d78f2;--blue-d:#2f66dc;--pro:#b39dfa;--pro-bg:rgba(139,92,246,.22)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--fg);font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+body{word-break:keep-all;overflow-wrap:break-word;margin:0;background:var(--page);color:var(--fg);font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
   font-size:14px;line-height:1.6;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
 button,input,select{font-family:inherit}
 .hero{background:var(--navy);background-image:radial-gradient(120% 140% at 100% 0%,rgba(77,141,255,.32),transparent 55%);color:#fff;
@@ -67,7 +67,11 @@ select:focus,input:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,tra
 .note{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--fg) 4%,transparent);font-size:12.5px;color:var(--muted)}
 .note b{color:var(--fg)}
 .hidden{display:none!important}
-.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:12px}
+.sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:12px}
+.sec-h > div:first-child{min-width:0}
+.sec-h h2{white-space:nowrap}
+.sec-h > .seg{margin-left:auto}
+.u{display:inline-block;white-space:nowrap}
 .seg{display:inline-flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--fg) 6%,transparent);gap:2px}
 .seg button{font-family:inherit;font-size:12.5px;font-weight:600;border:none;background:none;color:var(--muted);padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
 #theme-seg{display:flex}#theme-seg button{flex:1;padding:8px 6px;font-size:13px}
@@ -82,7 +86,8 @@ select:focus,input:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,tra
 .cal .h:first-child{color:var(--bad)}
 .cd{border-radius:10px;min-height:52px;padding:4px 2px;text-align:center;background:color-mix(in srgb,var(--fg) 4%,transparent);display:flex;flex-direction:column;align-items:center;gap:1px}
 .cd .n{font-size:11px;color:var(--muted);font-weight:600;line-height:1.3}
-.cd .t{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+.cd .t{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25;letter-spacing:-.03em;white-space:nowrap}
+@media (max-width:360px){.cd .t,.cd .w{font-size:10px}}
 .cd .w{font-size:10.5px;font-weight:700;line-height:1.2}
 .cd.ok{background:color-mix(in srgb,var(--ok) 10%,transparent)}.cd.ok .t{color:var(--ok)}
 .cd.late{background:color-mix(in srgb,var(--bad) 12%,transparent)}.cd.late .t,.cd.late .w{color:var(--bad)}
@@ -98,6 +103,8 @@ select:focus,input:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,tra
 .kinds{display:flex;flex-wrap:wrap;gap:6px}
 .kinds button{font-family:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:7px 13px;border-radius:999px;cursor:pointer}
 .kinds button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#rq-kind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#rq-kind button{padding:8px 4px;line-height:1.25}
 .kinds.sub button.on{background:var(--tint);border-color:var(--blue);color:var(--blue)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .two input{min-width:0;padding:0 10px;font-size:15px}
@@ -123,7 +130,9 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
 .sbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .sbtn:disabled{opacity:.5}
 .lnk{background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit}
-.tmr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px dashed var(--line);font-size:13.5px}
+.tmr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 2px;border-top:1px dashed var(--line);font-size:13.5px}
+.tmr > b{white-space:nowrap}
+.tmr .tm-t{text-align:right}
 .tmr:first-child{border-top:none}
 .tmr .tm-t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
 .tmsum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -181,6 +190,7 @@ body.kb .msg{bottom:16px}
 .lt-verdict.no{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
 .lt-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 2px;border-top:1px dashed var(--line);font-size:13.5px}
 .lt-row:first-of-type{border-top:none}
+.lt-row .lt-sub{display:block;font-size:11.5px;color:var(--muted)}
 .lt-row .d{font-weight:800;font-variant-numeric:tabular-nums}
 .lt-coord{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:color-mix(in srgb,var(--bg) 94%,transparent);
@@ -319,7 +329,7 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
       <div class="seg seg-wide" id="rec-mode"><button data-m="week" class="on">주간</button><button data-m="month">월간</button></div>
       <div class="card" id="wk">
         <div class="sec-h">
-          <div><p class="kicker ck">My week</p><h2><b id="wk-title">이번 주</b> 출근 내역</h2></div>
+          <div><p class="kicker ck">My week · 출근 내역</p><h2><b id="wk-title">이번 주</b></h2></div>
           <div class="seg"><button id="wk-prev" aria-label="이전 주">‹</button><button id="wk-now" class="on">이번 주</button><button id="wk-next" aria-label="다음 주">›</button></div>
         </div>
         <div class="mstats">
@@ -331,7 +341,7 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
       </div>
     <div class="card hidden" id="my">
       <div class="sec-h">
-        <div><p class="kicker ck">My record</p><h2><b id="my-title">이번 달</b> 출근부</h2></div>
+        <div><p class="kicker ck">My record · 출근부</p><h2><b id="my-title">이번 달</b></h2></div>
         <div class="seg"><button id="my-prev" aria-label="이전 달">‹</button><button id="my-now" class="on">이번 달</button><button id="my-next" aria-label="다음 달">›</button></div>
       </div>
       <div class="mstats">
@@ -804,7 +814,11 @@ async function renderWeekView() {
     if (d && d.status === '지각') { cnt++; sum += Number(d.weight); }
     if (d && d.status === '미체크') miss++;
     const right = k > today ? '<span class="muted">-</span>' : d ? badge(d.status, d.weight) : '<span class="muted">집계 전</span>';
-    const mid = d && d.in ? `출근 <b>${d.in}</b>${d.inPlace ? ' ' + plChip(d.inPlace) : ''}${d.lateLeave ? ` <span style="color:var(--blue);white-space:nowrap;display:inline-block">★ ${(/(\d{2}:\d{2}) 퇴근/.exec(d.llNote || '') || ['', ''])[1] ? (/(\d{2}:\d{2}) 퇴근/.exec(d.llNote))[1] + ' 퇴근' : '늦퇴'}</span>` : ''}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${dayOut(d.out) ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' + (d.llNote ? ` · ${escH(d.llNote)}` : '') : '');
+    // 줄이 바뀌어도 '출근 시각+장소', '★ 늦퇴', '퇴근' 같은 묶음이 중간에서 끊기지 않게 .u 단위로
+    const llU = d && d.lateLeave ? `<span class="u" style="color:var(--blue)">★ ${llTimeOf(d.llNote) ? llTimeOf(d.llNote) + ' 퇴근' : '늦퇴'}</span>` : '';
+    const mid = d && d.in ? [`<span class="u">출근 <b>${d.in}</b>${d.inPlace ? ' ' + plChip(d.inPlace) : ''}</span>`, llU,
+                             d.grace ? '<span class="u">⏱ 응답 시간 인정</span>' : '', dayOut(d.out) ? `<span class="u">퇴근 ${d.out}</span>` : ''].filter(Boolean).join(' ')
+                          : llU;
     return `<div class="wr${k === today ? ' td' : ''}"><span class="d"><b>${md(k)}</b> ${DOWK[i]}</span><span class="muted">${mid}</span>${right}</div>`;
   }).join('');
   setStat('wk-cnt', cnt, cnt + '회'); setStat('wk-sum', sum, sum.toFixed(1)); setStat('wk-miss', miss, miss + '일');
@@ -995,11 +1009,11 @@ $('loc-btn').onclick = async () => {
     const r = await api({ action: 'placeTest', token: localStorage.getItem(TOKEN_KEY), lat: c.latitude, lng: c.longitude, acc: c.accuracy, ua: navigator.userAgent }, { note: false });
     pr.stop();
     if (!r.ok) { $('loc-st').textContent = r.msg || '확인하지 못했어요'; return; }
-    $('loc-st').textContent = `오차 약 ${r.acc}m (허용 ${r.maxAcc}m 이하)`;
+    $('loc-st').innerHTML = `<span class="u">오차 약 ${r.acc}m</span> <span class="u">(허용 ${r.maxAcc}m 이하)</span>`;
     $('loc-res').innerHTML =
       `<div class="lt-verdict ${r.pass ? 'ok' : 'no'}">${r.pass ? '✓ 지금 출근 체크하면 성공해요<span class="lt-pl">' + escH(r.places.find(p => p.inside).name) + '</span>' : '✕ 지금은 체크가 안 돼요'}</div>` +
       (r.pass ? '' : `<p class="muted" style="margin:6px 2px 0">${escH(r.why)}</p>`) +
-      `<div style="margin-top:8px">${r.places.map(p => `<div class="lt-row"><span>${escH(p.name)}</span><span class="d">${fmtDist(p.dist)}</span>
+      `<div style="margin-top:8px">${r.places.map(p => `<div class="lt-row"><span>${escH(p.name.replace(/\s*\(.*$/, ''))}${/\(/.test(p.name) ? `<small class="lt-sub">${escH(p.name.replace(/^[^(]*\(|\)\s*$/g, ''))}</small>` : ''}</span><span class="d">${fmtDist(p.dist)}</span>
          <span class="chip ${p.inside ? 'c-ok' : 'c-ex'}">${p.inside ? '범위 안' : '반경 ' + p.radius + 'm 밖'}</span></div>`).join('')}</div>` +
       `<div class="lt-coord">위도 ${r.lat} · 경도 ${r.lng} · 오차 ${r.acc}m${r.accOk ? '' : ' (허용보다 커요)'}</div>`;
     $('loc-res').classList.remove('hidden');
@@ -1094,7 +1108,7 @@ function renderTeam() {
     const cnt = (f) => L.filter(f).length;
     B.innerHTML = `<div class="tmsum"><span class="chip c-ok">출근 ${cnt(x => st(x) === 'O' || st(x) === '지각')}/${L.length}</span>
         <span class="chip c-late">지각 ${cnt(x => st(x) === '지각')}</span><span class="chip c-wait">출근 전 ${cnt(x => !st(x) || st(x) === '미체크')}</span></div>` +
-      L.map(x => `<div class="tmr" data-n="${escH(x.name)}" data-k="${d.today}"><b>${escH(x.name)}</b><span class="tm-t">${x.rec && x.rec.inPlace ? plChip(x.rec.inPlace) : ''}${x.rec && x.rec.in ? x.rec.in : ''}${x.rec && x.rec.lateLeave ? ` <span class="ls">★${x.rec.llOut ? ' ' + x.rec.llOut + ' 퇴근' : ' 늦퇴'}</span>` : ''}</span>${x.rec ? badge(x.rec.status, x.rec.weight) : '<span class="chip c-ex">-</span>'}</div>`).join('');
+      L.map(x => `<div class="tmr" data-n="${escH(x.name)}" data-k="${d.today}"><b>${escH(x.name)}</b><span class="tm-t">${x.rec && x.rec.in ? `<span class="u">${x.rec.inPlace ? plChip(x.rec.inPlace) : ''}${x.rec.in}</span>` : ''}${x.rec && x.rec.lateLeave ? ` <span class="u ls">★${x.rec.llOut ? ' ' + x.rec.llOut + ' 퇴근' : ' 늦퇴'}</span>` : ''}</span>${x.rec ? badge(x.rec.status, x.rec.weight) : '<span class="chip c-ex">-</span>'}</div>`).join('');
     B.querySelectorAll('.tmr').forEach(el => el.onclick = () => tmDetail(el.dataset.n, el.dataset.k));
     return;
   }
