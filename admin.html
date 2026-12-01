@@ -169,6 +169,8 @@ h2 b{font-weight:800}
 .dlg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .dlg-act{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
 @media (max-width:520px){.dlg-grid{grid-template-columns:1fr}.dlg-wrap{align-items:flex-end;padding:0}.dlg{border-radius:20px 20px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
+.llo.grc{color:var(--muted);font-weight:500}
+.llo{font-size:11px;font-weight:600;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .syswarn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad);font-size:var(--cap)}
 .syswarn b{font-weight:700}.syswarn .sp{flex:1;min-width:160px}
 .teambar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
@@ -367,6 +369,8 @@ document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
   renderTeamBar();
 });
 
+/* 예외 메모의 요청 번호(R261201-91a75578b8)는 시트 추적용 → 화면에서는 숨김 (카드에 마우스를 올리면 보임) */
+const memoView = (m) => String(m || '').replace(/^요청 승인 R\d{6}-[0-9a-f]{10}:\s*/, '요청 승인 · ');
 /* 알림에서 admin.html#req 로 열면 해당 탭으로 */
 function tabFromHash() { const b = document.querySelector('#tabs .tab[data-t="' + location.hash.slice(1) + '"]'); if (b) b.click(); }
 window.addEventListener('hashchange', () => { tabFromHash(); if (getSession()) load(); });
@@ -388,7 +392,7 @@ function openDay(name, key) {
   const dow = ['일','월','화','수','목','금','토'][new Date(key + 'T00:00:00Z').getUTCDay()];
   $('dlg-k').textContent = `${key} (${dow})`; $('dlg-t').innerHTML = `<b>${esc(name)}</b> 기록 수정`;
   $('dlg-now').innerHTML = '현재: ' + (r.status ? `<b>${esc(r.status === '지각' ? '지각 ' + f1(r.weight) : r.status === 'O' ? '정상' : r.status)}</b>` : '<b>출근 전</b>') +
-    (r.in ? ` · 출근 ${esc(r.in)}` : '') + (r.base ? ` · 기준 ${esc(r.base)}` : '') + (r.lateLeave ? ' · ★ 늦퇴 적용' : '') + (r.out ? ` · 퇴근 ${esc(r.out)}` : '');
+    (r.in ? ` · 출근 ${esc(r.in)}` : '') + (r.base ? ` · 기준 ${esc(r.base)}` : '') + (r.grace ? ' · ⏱ 서버 응답 시간 고려 인정' : '') + (r.lateLeave ? ' · ★ 늦퇴 적용' + (r.llOut ? ` (전날 근무 · 오전 ${esc(r.llOut)} 퇴근)` : '') : '') + (r.out ? ` · 퇴근 ${esc(r.out)}` : '');
   $('dlg-time').value = r.in || ''; $('dlg-ll').value = ''; $('dlg-memo').value = ''; $('dlg-err').textContent = '';
   setDlgSt(dlgCtx.st);
   $('dlg').classList.remove('hidden');
@@ -600,6 +604,8 @@ function renderToday() {
           <div class="tile-top"><span class="tile-name">${esc(x.name)}</span>${chip(r)}</div>
           <div class="tile-bot"><span class="tile-time">${r && r.in ? r.in : (k === 'ex' ? '' : '–')}</span>
             <span class="tile-base">${r && r.base ? '기준 ' + r.base : ''}${r && r.lateLeave ? ' <b class="star">★</b>' : ''}</span></div>
+            ${r && r.lateLeave && r.llOut ? `<span class="llo">★ 늦퇴 · 전날 오전 ${esc(r.llOut)} 퇴근</span>` : ''}
+            ${r && r.grace ? `<span class="llo grc">⏱ 서버 응답 시간 고려 인정</span>` : ''}
         </div>`; }).join('')}</div>
     </div>`;
 }
@@ -624,8 +630,8 @@ function renderWeek() {
       <div class="brow bhead"><div class="bname">이름</div>${hdr.map(d => `<div class="bh${d.key === D.today ? ' bh-today' : ''}${d.dow === '일' ? ' bh-sun' : ''}">${d.dow} <span>${md(d.key)}</span></div>`).join('')}<div class="bsum">합계</div></div>
       ${W.map(p => `<div class="brow">
         <div class="bname">${esc(p.name)}</div>
-        ${p.days.map(d => { const k = kind(d); return `<div class="bc ${k}${d.key === D.today ? ' today' : ''}${k === 'future' ? '' : ' edit'}" title="${esc(d.key)} · 눌러서 수정" data-n="${esc(p.name)}" data-k="${esc(d.key)}">
-          <span class="bt">${k === 'future' ? '' : d.in ? d.in : k === 'wait' ? (d.status === '미체크' ? '미체크' : '') : k === 'ex' ? esc(d.status) : ''}</span>${k === 'late' ? `<span class="bw">${f1(d.weight)}</span>` : ''}${d.lateLeave ? '<span class="star">★</span>' : ''}</div>`; }).join('')}
+        ${p.days.map(d => { const k = kind(d); return `<div class="bc ${k}${d.key === D.today ? ' today' : ''}${k === 'future' ? '' : ' edit'}" title="${esc(d.key)}${d.grace ? ' · 서버 응답 시간 고려 인정' : ''} · 눌러서 수정" data-n="${esc(p.name)}" data-k="${esc(d.key)}">
+          <span class="bt">${k === 'future' ? '' : d.in ? d.in : k === 'wait' ? (d.status === '미체크' ? '미체크' : '') : k === 'ex' ? esc(d.status) : ''}</span>${k === 'late' ? `<span class="bw">${f1(d.weight)}</span>` : ''}${d.lateLeave ? `<span class="star"${d.llOut ? ` title="늦퇴: 전날 근무 · 오전 ${esc(d.llOut)} 퇴근"` : ''}>★</span>` : ''}</div>`; }).join('')}
         <div class="bsum">${p.sum ? `<span class="chip c-late">${f1(p.sum)}<small> · ${p.count}회</small></span>` : '<span class="zero">–</span>'}</div>
       </div>`).join('')}
     </div></div>
@@ -893,8 +899,9 @@ function renderExcept() {
       <div class="sec-head"><div><p class="kicker">Recent</p><h2><b>최근 예외</b> (60일)</h2></div><p class="hint">총 <b>${D.exceptions.length}</b>건</p></div>
       ${D.exceptions.length ? `<div class="grid">${D.exceptions.map(e => {
           const what = e.status || (e.time ? '출근 ' + e.time : '') || (e.lateLeave ? '늦퇴 ' + e.lateLeave : '');
-          const extra = [e.time && e.status ? '출근 ' + e.time : '', e.lateLeave && (e.status || e.time) ? '늦퇴 ' + e.lateLeave : '', e.memo].filter(Boolean).join(' · ');
-          return `<div class="card pcard">
+          const extra = [e.time && e.status ? '출근 ' + e.time : '', e.lateLeave && (e.status || e.time) ? '늦퇴 ' + e.lateLeave : '', memoView(e.memo)].filter(Boolean).join(' · ');
+          const rid = (/R\d{6}-[0-9a-f]{10}/.exec(e.memo || '') || [''])[0];
+          return `<div class="card pcard"${rid ? ` title="요청 번호 ${rid} (요청 시트에서 찾을 때)"` : ''}>
             <div class="row"><span class="name">${esc(e.name)}</span><span class="chip ${e.name === '전체' ? 'c-blue' : 'c-tint'}">${esc(what)}</span></div>
             <div class="pbig"><span class="pbig-v" style="font-size:20px">${md(e.date)}</span><span class="pbig-s">${esc(extra)}</span></div>
             <div><button class="btn sm danger" data-row="${e.row}" data-date="${esc(e.date)}" data-name="${esc(e.name)}">삭제</button></div>

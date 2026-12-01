@@ -188,6 +188,8 @@ body.kb .tabbar{display:none}
 .wr.td .d b{color:var(--blue)}
 .act.done{background:color-mix(in srgb,var(--ok) 14%,var(--bg));color:var(--ok);box-shadow:none}
 .foot{text-align:center}.foot a{color:var(--muted);font-size:12px}.foot .dotsep{color:var(--muted);font-size:12px;margin:0 8px}
+#t-status{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.grc{font-size:11px;color:var(--muted);font-weight:500}
 </style>
 </head>
 <body>
@@ -241,7 +243,7 @@ body.kb .tabbar{display:none}
         <button class="act in" id="b-in">출근<small id="b-in-s">위치 확인 후 기록</small></button>
         <button class="act out" id="b-out">퇴근<small id="b-out-s">늦퇴일 때만</small></button>
       </div>
-      <div class="note"><span>ⓘ</span><span>퇴근 체크는 <b>늦퇴(02:00 이후)일 때만</b> 하면 돼요. 나갈 때 연구실·측정실 안에서 누르면 다음 평일 기준이 12:05로 바뀌어요.</span></div>
+      <div class="note"><span>ⓘ</span><span>퇴근 체크는 <b>늦퇴(02:00 이후)일 때만</b> 하면 돼요. 나갈 때 연구실·측정실 안에서 누르면 다음 평일 기준이 12:05로 바뀌어요. 밤새고 아침 10:00 전에 나가도 전날 늦퇴로 기록돼요.</span></div>
       <button class="card sumcard" id="hm-week" data-go="record">
         <div class="row"><div><p class="kicker ck">This week</p><b>이번 주</b></div><span class="chev">›</span></div>
         <div class="hm-days" id="hm-days"></div>
@@ -496,8 +498,8 @@ function renderToday(name, t) {
   $('t-in').textContent = t.in || '-';
   $('t-in').classList.toggle('bad', t.status === '지각');
   $('t-out').textContent = t.out || '-';
-  $('t-base').textContent = (t.base || '-') + (t.lateLeave ? '  (늦퇴 적용)' : '');
-  $('t-status').innerHTML = badge(t.status, t.weight);
+  $('t-base').textContent = (t.base || '-') + (t.lateLeave ? (t.llOut ? `  (늦퇴 적용 · 전날 오전 ${t.llOut} 퇴근)` : '  (늦퇴 적용)') : '');
+  $('t-status').innerHTML = badge(t.status, t.weight) + (t.grace ? '<small class="grc">⏱ 서버 응답 시간 고려 인정</small>' : '');
   todayCard = t;
   // 출근·퇴근 버튼 상태
   $('b-in').classList.toggle('done', !!t.in);
@@ -580,13 +582,13 @@ function renderMine(r) {
       else if (x.status === '미체크') { k = 'wait'; t = '미체크'; }
       else if (x.status === '') { k = 'wait'; t = ''; }
       else { k = 'ex'; t = escH(x.status); }
-      if (x.lateLeave) w += '<span style="color:var(--blue)">★</span>';
+      if (x.lateLeave) w += `<span style="color:var(--blue)"${x.llOut ? ` title="전날 오전 ${x.llOut} 퇴근"` : ''}>★</span>`;
     }
     html += `<div class="cd ${k}${key === r.today ? ' today' : ''}"><div class="n">${d}</div><div class="t">${t}</div><div class="w">${w}</div></div>`;
   }
   $('my-cal').innerHTML = html;
   const lates = r.days.filter(d => d.status === '지각').reverse();
-  $('my-list').innerHTML = lates.map(d => `<div class="li"><span>${d.key.slice(5).replace('-', '.')} (${d.dow}) · 출근 <b>${d.in}</b> · 기준 ${d.base}${d.lateLeave ? ' ★' : ''}</span><b style="color:var(--bad)">${Number(d.weight).toFixed(1)}</b></div>`).join('');
+  $('my-list').innerHTML = lates.map(d => `<div class="li"><span>${d.key.slice(5).replace('-', '.')} (${d.dow}) · 출근 <b>${d.in}</b> · 기준 ${d.base}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${d.lateLeave ? ' ★' + (d.llOut ? ` (전날 오전 ${d.llOut} 퇴근)` : '') : ''}</span><b style="color:var(--bad)">${Number(d.weight).toFixed(1)}</b></div>`).join('');
 }
 /* ---------- 주간 보기 (월별 데이터를 이어 붙여 그 주 7일을 보여줌) ---------- */
 let myWeek = '';
@@ -627,7 +629,7 @@ async function renderWeekView() {
     if (d && d.status === '지각') { cnt++; sum += Number(d.weight); }
     if (d && d.status === '미체크') miss++;
     const right = k > today ? '<span class="muted">-</span>' : d ? badge(d.status, d.weight) : '<span class="muted">집계 전</span>';
-    const mid = d && d.in ? `출근 <b>${d.in}</b>${d.base ? ` · 기준 ${d.base}` : ''}${d.lateLeave ? ' ★' : ''}${d.out ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' : '');
+    const mid = d && d.in ? `출근 <b>${d.in}</b>${d.base ? ` · 기준 ${d.base}` : ''}${d.lateLeave ? ' ★' + (d.llOut ? ` 전날 오전 ${d.llOut} 퇴근` : '') : ''}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${d.out ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' + (d.llOut ? ` · 전날 오전 ${d.llOut} 퇴근` : '') : '');
     return `<div class="wr${k === today ? ' td' : ''}"><span class="d"><b>${md(k)}</b> ${DOWK[i]}</span><span class="muted">${mid}</span>${right}</div>`;
   }).join('');
   setStat('wk-cnt', cnt, cnt + '회'); setStat('wk-sum', sum, sum.toFixed(1)); setStat('wk-miss', miss, miss + '일');
@@ -891,7 +893,7 @@ function renderTeam() {
     const cnt = (f) => L.filter(f).length;
     B.innerHTML = `<div class="tmsum"><span class="chip c-ok">출근 ${cnt(x => st(x) === 'O' || st(x) === '지각')}/${L.length}</span>
         <span class="chip c-late">지각 ${cnt(x => st(x) === '지각')}</span><span class="chip c-wait">출근 전 ${cnt(x => !st(x) || st(x) === '미체크')}</span></div>` +
-      L.map(x => `<div class="tmr"><b>${escH(x.name)}</b><span class="tm-t">${x.rec && x.rec.in ? x.rec.in : ''}${x.rec && x.rec.lateLeave ? ' ★' : ''}</span>${x.rec ? badge(x.rec.status, x.rec.weight) : '<span class="chip c-ex">-</span>'}</div>`).join('');
+      L.map(x => `<div class="tmr"><b>${escH(x.name)}</b><span class="tm-t">${x.rec && x.rec.in ? x.rec.in : ''}${x.rec && x.rec.lateLeave ? ' ★' + (x.rec.llOut ? ` <small>${x.rec.llOut} 퇴근</small>` : '') : ''}</span>${x.rec ? badge(x.rec.status, x.rec.weight) : '<span class="chip c-ex">-</span>'}</div>`).join('');
     return;
   }
   if (TM.tab === 'week') {
@@ -1002,8 +1004,10 @@ async function doCheck(type) {
   } catch (e) { msg(e.message, 'err'); }
   finally { $('b-in').disabled = $('b-out').disabled = false; }
 }
+const kstHour = () => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
 $('b-in').onclick = () => {
   if (todayCard && todayCard.in && todayCard.date === kstToday()) { msg(`이미 ${todayCard.in} 출근 기록이 있어요`, 'info'); return; }
+  if (kstHour() < 8) { msg('출근 체크는 08:00부터 할 수 있어요.\n밤새 일하고 나가는 길이면 [퇴근]을 눌러 주세요.', 'info'); return; }
   doCheck('in');
 };
 $('b-out').onclick = () => {
