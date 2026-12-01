@@ -202,7 +202,7 @@ body.kb .tabbar{display:none}
 .wr:first-child{border-top:none}
 .wr .d{color:var(--muted);font-size:12.5px}.wr .d b{color:var(--fg)}
 .wr.td .d b{color:var(--blue)}
-.act.done{background:color-mix(in srgb,var(--ok) 14%,var(--bg));color:var(--ok);box-shadow:none}
+.act.done,.act.in.done:hover,.act.in.done:active{background:color-mix(in srgb,var(--ok) 14%,var(--bg));color:var(--ok);box-shadow:none}
 .foot{text-align:center}.foot a{color:var(--muted);font-size:12px}.foot .dotsep{color:var(--muted);font-size:12px;margin:0 8px}
 #t-status{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
 .grc{font-size:11px;color:var(--muted);font-weight:500}
@@ -212,6 +212,12 @@ body.kb .tabbar{display:none}
 .pl-l{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
 .pl-m{background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#7c3aed}
 .wk .c .lp{position:absolute;bottom:-3px;right:-3px;width:12px;height:12px;border-radius:4px;font-size:8px;font-weight:800;font-style:normal;display:flex;align-items:center;justify-content:center}
+.nd{display:block}
+.nd summary{display:flex;gap:8px;align-items:center;list-style:none;cursor:pointer}
+.nd summary::-webkit-details-marker{display:none}
+.nd summary .more{margin-left:auto;color:var(--blue);font-weight:600;white-space:nowrap}
+.nd[open] summary .more{display:none}
+.nd p{margin:6px 0 0 22px}
 /* 진행 표시 */
 .boot{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:34px 18px;color:var(--blue);font-weight:600}
 .boot small{flex-basis:100%;text-align:center;color:var(--muted);font-weight:500}
@@ -260,8 +266,9 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
   <section id="v-pending" class="card hidden">
     <p class="kicker ck">Pending</p>
     <h2><b id="p-name"></b> 님</h2>
-    <p class="muted" style="margin-top:6px">관리자 승인 대기 중이에요. 승인되면 새로고침하세요.</p>
-    <button class="pri" onclick="location.reload()">새로고침</button>
+    <p class="muted" style="margin-top:6px">관리자 승인을 기다리고 있어요. <b>승인되면 자동으로 열려요.</b></p>
+    <p class="muted" id="p-poll" style="margin-top:8px"><span class="spn"></span> 20초마다 확인 중</p>
+    <button class="sbtn" id="p-now" style="margin-top:12px">지금 확인</button>
   </section>
 
   <!-- 3) 사용: 아래 탭으로 페이지 전환 -->
@@ -283,10 +290,11 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
         </div>
       </div>
       <div class="btns">
-        <button class="act in" id="b-in">출근<small id="b-in-s">위치 확인 후 기록</small></button>
+        <button class="act in" id="b-in"><span id="b-in-t">출근</span><small id="b-in-s">위치 확인 후 기록</small></button>
         <button class="act out" id="b-out">퇴근<small id="b-out-s">늦퇴일 때만</small></button>
       </div>
-      <div class="note"><span>ⓘ</span><span>퇴근 체크는 <b>늦퇴(02:00 이후)일 때만</b> 하면 돼요. 나갈 때 연구실·측정실 안에서 누르면 다음 평일 기준이 12:05로 바뀌어요. 밤새고 아침 10:00 전에 나가도 전날 늦퇴로 기록돼요.</span></div>
+      <details class="note nd"><summary><span>ⓘ</span><span>퇴근은 <b>02:00 이후 늦퇴</b>일 때만 눌러요</span><span class="more">자세히</span></summary>
+        <p>연구실·측정실 안에서 누르면 다음 평일 기준이 12:05로 바뀌어요. 밤새고 아침 10:00 전에 나가도 전날 늦퇴로 기록돼요. 출근 체크는 08:00부터 할 수 있어요.</p></details>
       <button class="card sumcard" id="hm-week" data-go="record">
         <div class="row"><div><p class="kicker ck">This week</p><b>이번 주</b></div><span class="chev">›</span></div>
         <div class="hm-days" id="hm-days"></div>
@@ -426,7 +434,20 @@ const VAPID_KEY = CFG.VAPID_KEY || '';
 const TOKEN_KEY = 'issl_att_token';
 const $ = (id) => document.getElementById(id);
 
+/* 승인 대기 중이면 20초마다 조용히 확인하고, 승인되면 바로 메인 화면으로 */
+let pendTimer = null;
+async function pendCheck() {
+  if ($('v-pending').classList.contains('hidden') || document.visibilityState === 'hidden') return;
+  try {
+    const r = await api({ action: 'myRecords', token: localStorage.getItem(TOKEN_KEY), home: true }, { quiet: true });
+    if (r.unknown) { location.reload(); return; }
+    if (r.ok && r.approved !== false) { clearInterval(pendTimer); pendTimer = null; init(true); }
+    else $('p-poll').innerHTML = `<span class="spn"></span> 20초마다 확인 중 · 마지막 확인 ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date())}`;
+  } catch (e) {}
+}
 function show(id) {
+  if (id === 'v-pending' && !pendTimer) pendTimer = setInterval(pendCheck, 20000);
+  if (id !== 'v-pending' && pendTimer) { clearInterval(pendTimer); pendTimer = null; }
   ['v-boot', 'v-register', 'v-pending', 'v-main'].forEach(v => $(v).classList.toggle('hidden', v !== id));
   const main = id === 'v-main';
   $('tabbar').classList.toggle('hidden', !main); $('foot').classList.toggle('hidden', main); $('refresh').classList.toggle('hidden', !main);
@@ -587,6 +608,19 @@ function getPosition() {
   });
 }
 
+/* 오늘 아직 출근 전: 기준(+5분 유예) 지나면 '기준 지남 · N분', 평일 13:00(늦퇴 다음날 15:00) 지나면 '미체크 · 무단결근 알림' */
+function kstMinNow() { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':'); return +p[0] * 60 + +p[1]; }
+function fmtOver(m) { return m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + (m % 60) + '분' : ''); }
+function waitState(t) {
+  if (!t || t.status || t.in || !t.base || t.date !== kstToday()) return '';
+  const [h, mi] = t.base.split(':').map(Number), base = h * 60 + mi, now = kstMinNow();
+  if (now <= base + 5) return '';
+  const dow = new Date(t.date + 'T00:00:00Z').getUTCDay();
+  if (dow >= 1 && dow <= 5 && now >= (t.lateLeave ? 900 : 780)) return '미체크';
+  return '기준 지남 · ' + fmtOver(now - base);
+}
+setInterval(() => { if (todayCard && document.visibilityState !== 'hidden' && !$('v-main').classList.contains('hidden')) {
+  const ws = waitState(todayCard); if (ws) $('t-status').innerHTML = `<span class="chip c-late">${ws}</span>`; } }, 30000);
 function badge(status, weight) {
   if (status === '지각') return `<span class="chip c-late">지각 ${Number(weight).toFixed(1)}</span>`;
   if (status === 'O') return `<span class="chip c-ok">정상</span>`;
@@ -607,11 +641,13 @@ function renderToday(name, t) {
   $('t-place').innerHTML = t.inPlace ? plChip(t.inPlace) : '-';
   $('t-ll').textContent = t.lateLeave ? '★ 늦퇴 · ' + (t.llNote ? t.llNote.replace('전날 오전 ', '전날 ') : '적용') : '';
   $('t-ll').classList.toggle('hidden', !t.lateLeave);
-  $('t-status').innerHTML = badge(t.status, t.weight) + (t.grace ? '<small class="grc">⏱ 서버 응답 시간 고려 인정</small>' : '');
+  const ws = waitState(t);
+  $('t-status').innerHTML = (ws ? `<span class="chip c-late">${ws}</span>` : badge(t.status, t.weight)) + (t.grace ? '<small class="grc">⏱ 서버 응답 시간 고려 인정</small>' : '');
   todayCard = t;
   // 출근·퇴근 버튼 상태
   $('b-in').classList.toggle('done', !!t.in);
-  $('b-in-s').textContent = t.in ? `출근 완료 ${t.in}` : '위치 확인 후 기록';
+  $('b-in-t').textContent = t.in ? '✓ 출근 완료' : '출근';
+  $('b-in-s').textContent = t.in ? t.in + (t.inPlace ? ' · ' + t.inPlace : '') : '위치 확인 후 기록';
   $('b-out-s').textContent = tOut ? `퇴근 기록 ${tOut}` : '늦퇴일 때만';
   renderHomeWeek();
 }
@@ -1121,7 +1157,7 @@ async function init(silent) {
   try {
     const r = await fetchMine('', true);
     if (r.unknown) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(MINE_KEY); localStorage.removeItem(HOME_KEY); show('v-register'); loadNames(); return; }
-    if (!r.ok) { if (!$('v-boot').classList.contains('hidden')) $('v-boot').innerHTML = `${escH(r.msg || '서버 오류')}<button class="btn" onclick="location.reload()">다시 시도</button>`; else msg(r.msg || '서버 오류', 'err'); return; }
+    if (!r.ok) { if (!$('v-boot').classList.contains('hidden')) $('v-boot').innerHTML = `${escH(r.msg || '서버 오류')}<button class="sbtn" onclick="location.reload()">다시 시도</button>`; else msg(r.msg || '서버 오류', 'err'); return; }
     if (r.approved === false) { $('p-name').textContent = r.name; show('v-pending'); return; }
     if ($('v-main').classList.contains('hidden')) show('v-main');
     renderToday(r.name, r.todayCard); saveHome(r.name, r.todayCard, !!(r.team && r.team.leader)); gpsWarm(true);
@@ -1135,12 +1171,13 @@ async function init(silent) {
   } catch (e) {
     if (!home) {
       if (!$('v-boot').classList.contains('hidden'))
-        $('v-boot').innerHTML = `연결하지 못했어요<small>${escH(e.message)}</small><button class="btn" onclick="location.reload()">다시 시도</button>`;
+        $('v-boot').innerHTML = `연결하지 못했어요<small>${escH(e.message)}</small><button class="sbtn" onclick="location.reload()">다시 시도</button>`;
       else msg('서버에 연결할 수 없습니다: ' + e.message, 'err');
     }
   }
 }
 
+$('p-now').onclick = async () => { busyBtn($('p-now'), true); try { await pendCheck(); } finally { busyBtn($('p-now'), false); } };
 $('r-btn').onclick = async () => {
   const name = $('r-name').value, code = $('r-code').value.trim();
   if (!name || !code) return msg('이름과 등록코드를 입력하세요', 'err');
