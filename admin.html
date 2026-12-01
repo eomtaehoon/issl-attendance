@@ -169,6 +169,7 @@ h2 b{font-weight:800}
 .dlg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .dlg-act{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
 @media (max-width:520px){.dlg-grid{grid-template-columns:1fr}.dlg-wrap{align-items:flex-end;padding:0}.dlg{border-radius:20px 20px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
+.dlg-ov{margin:6px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 8%,transparent);color:var(--blue);font-size:var(--cap);font-weight:600}
 .llo.grc{color:var(--muted);font-weight:500}
 .llo{font-size:11px;font-weight:600;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .syswarn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad);font-size:var(--cap)}
@@ -300,18 +301,20 @@ h2 b{font-weight:800}
 <div class="toast" id="toast"></div>
 <div class="dlg-wrap hidden" id="dlg"><div class="dlg card" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
   <div class="row"><div><p class="kicker" id="dlg-k"></p><h2 id="dlg-t"></h2></div><button class="btn sm" id="dlg-x" aria-label="닫기">✕</button></div>
-  <p class="hint" id="dlg-now" style="margin:6px 0 12px"></p>
-  <label class="field">상태</label>
+  <p class="hint" id="dlg-now" style="margin:6px 0 4px"></p>
+  <p class="dlg-ov hidden" id="dlg-ov"></p>
+  <label class="field" style="margin-top:8px">상태</label>
   <div class="seg dlg-seg" id="dlg-st">
-    <button data-v="">기록대로</button><button data-v="O">정상(O)</button><button data-v="P">P</button><button data-v="출장">출장</button><button data-v="Fab">Fab</button><button data-v="휴일">휴일</button>
+    <button data-v="">평일</button><button data-v="P">P</button><button data-v="출장">출장</button><button data-v="Fab">Fab</button><button data-v="휴일">휴일</button>
   </div>
+  <p class="hint" id="dlg-st-h" style="margin:6px 0 10px"></p>
   <div class="dlg-grid">
-    <label class="field">출근시각<input class="in" type="time" id="dlg-time"><span class="hint" style="font-weight:500">비우면 체크 기록 사용</span></label>
-    <label class="field">늦퇴 (기준 12:05)<select class="in" id="dlg-ll"><option value="">기록대로</option><option value="인정">인정</option><option value="불인정">불인정</option></select></label>
+    <label class="field">출근시각<input class="in" type="time" id="dlg-time"><span class="hint" id="dlg-time-h" style="font-weight:500"></span></label>
+    <label class="field">늦퇴<select class="in" id="dlg-ll"><option value="" id="dlg-ll-auto">기록 없음</option><option value="인정">인정</option><option value="불인정">불인정</option></select><span class="hint" id="dlg-ll-h" style="font-weight:500"></span></label>
   </div>
   <label class="field">메모<input class="in" id="dlg-memo" maxlength="200" placeholder="예: 출근 체크 누락 확인"></label>
   <p class="err" id="dlg-err"></p>
-  <div class="dlg-act"><button class="btn danger" id="dlg-reset">수정 취소 (기록대로)</button><span style="flex:1"></span><button class="btn" id="dlg-cancel">닫기</button><button class="btn pri" id="dlg-save">저장</button></div>
+  <div class="dlg-act"><button class="btn danger" id="dlg-reset" title="이 날 관리자 수정을 지우고 출근 체크 기록으로만 계산">관리자 수정 지우기</button><span style="flex:1"></span><button class="btn" id="dlg-cancel">닫기</button><button class="btn pri" id="dlg-save">저장</button></div>
 </div></div>
 
 <script src="config.js"></script>
@@ -371,6 +374,10 @@ document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
 
 /* 예외 메모의 요청 번호(R261201-91a75578b8)는 시트 추적용 → 화면에서는 숨김 (카드에 마우스를 올리면 보임) */
 const memoView = (m) => String(m || '').replace(/^요청 승인 R\d{6}-[0-9a-f]{10}:\s*/, '요청 승인 · ');
+/* 다음날 새벽·아침 퇴근(24:00 이상)은 그날이 아니라 다음날 '늦퇴' 표시로만 보여줌 */
+const dayOut = (o) => !!o && Number(String(o).slice(0, 2)) < 24;
+/* 늦퇴 근거 문구에서 퇴근 시각만 (관리자 인정·퇴근 기록 없음이면 빈 값) */
+const llTime = (n) => (/(\d{2}:\d{2}) 퇴근/.exec(n || '') || ['', ''])[1];
 /* 알림에서 admin.html#req 로 열면 해당 탭으로 */
 function tabFromHash() { const b = document.querySelector('#tabs .tab[data-t="' + location.hash.slice(1) + '"]'); if (b) b.click(); }
 window.addEventListener('hashchange', () => { tabFromHash(); if (getSession()) load(); });
@@ -386,19 +393,47 @@ function findRec(name, key) {
   if (d) return d;
   const t = key === D.today && (D.todayList || []).find(x => x.name === name); return t ? t.rec : null;
 }
+const ST_HINT = { '': '평일: 출근시각과 기준 시각으로 정상·지각을 계산해요.',
+  O: '이전에 정상(O)으로 고정된 날이에요. 그대로 저장하면 유지되고, 평일을 누르면 출근시각으로 다시 계산해요.', P: 'P(사유): 지각 집계에서 빼요.', '출장': '출장: 지각 집계에서 빼요.',
+  Fab: 'Fab: 지각 집계에서 빼요.', '휴일': '휴일: 지각 집계에서 빼요.' };
 function openDay(name, key) {
-  const r = findRec(name, key) || {};
-  dlgCtx = { name, key, st: ['P', '출장', 'Fab', '휴일'].includes(r.status) ? r.status : '' };   // 정상은 체크 기록에서 온 것일 수 있어 '기록대로'로 시작
+  const r = findRec(name, key) || {}, ov = r.ov && r.ov.src === 'admin' && !r.ov.all ? r.ov : null;
+  // 이미 관리자 수정이 있으면 그 값으로, 없으면 '자동'으로 시작 (정상은 체크 기록에서 온 것일 수 있어 자동)
+  dlgCtx = { name, key, ov, checkIn: r.chkIn != null ? r.chkIn : (ov && ov.time ? '' : (r.in || '')),
+             st: ov ? ov.status : (['P', '출장', 'Fab', '휴일'].includes(r.status) ? r.status : '') };
   const dow = ['일','월','화','수','목','금','토'][new Date(key + 'T00:00:00Z').getUTCDay()];
   $('dlg-k').textContent = `${key} (${dow})`; $('dlg-t').innerHTML = `<b>${esc(name)}</b> 기록 수정`;
   $('dlg-now').innerHTML = '현재: ' + (r.status ? `<b>${esc(r.status === '지각' ? '지각 ' + f1(r.weight) : r.status === 'O' ? '정상' : r.status)}</b>` : '<b>출근 전</b>') +
-    (r.in ? ` · 출근 ${esc(r.in)}` : '') + (r.base ? ` · 기준 ${esc(r.base)}` : '') + (r.grace ? ' · ⏱ 서버 응답 시간 고려 인정' : '') + (r.lateLeave ? ' · ★ 늦퇴 적용' + (r.llNote ? ` (${esc(r.llNote)})` : '') : '') + (r.out ? ` · 퇴근 ${esc(r.out)}` : '');
-  $('dlg-time').value = r.in || ''; $('dlg-ll').value = ''; $('dlg-memo').value = ''; $('dlg-err').textContent = '';
-  setDlgSt(dlgCtx.st);
+    (r.in ? ` · 출근 ${esc(r.in)}` : '') + (r.base ? ` · 기준 ${esc(r.base)}` : '') + (r.grace ? ' · ⏱ 서버 응답 시간 고려 인정' : '') + (r.lateLeave ? ' · ★ 늦퇴 적용' + (r.llNote ? ` (${esc(r.llNote)})` : '') : '') + (dayOut(r.out) ? ` · 퇴근 ${esc(r.out)}` : '');
+  const ovTxt = ov ? [ov.status ? '상태 ' + (ov.status === 'O' ? '정상' : ov.status) : '', ov.time ? '출근 ' + ov.time + '으로 수정' : '', ov.ll ? '늦퇴 ' + ov.ll : ''].filter(Boolean).join(' · ') : '';
+  $('dlg-ov').textContent = ov ? '✎ 관리자 수정 적용 중: ' + (ovTxt || '메모만') + (ov.memo ? ` — ${memoView(ov.memo)}` : '') : '';
+  $('dlg-ov').classList.toggle('hidden', !ov);
+  $('dlg-time').value = (ov && ov.time) || dlgCtx.checkIn || '';
+  // 늦퇴 '자동' 칸에는 실제 전날 퇴근 기록을 보여줌
+  const po = r.prevOut || '', am = /^오전 (\d{2}):/.exec(po), dowN = new Date(key + 'T00:00:00Z').getUTCDay();
+  $('dlg-ll-auto').textContent = po || '-- --:--';   // 전날 퇴근 체크 기록 (없으면 -- --:--)
+  dlgCtx.llAuto = !po ? '전날 퇴근 기록이 없어요' : (am && +am[1] >= 2 ? (dowN >= 1 && dowN <= 5 ? '전날 퇴근 기록 · 02:00 이후라 자동 늦퇴 (기준 12:05)' : '전날 퇴근 기록 · 늦퇴지만 주말이라 기준 그대로') : '전날 퇴근 기록 · 02:00 전이라 늦퇴 아님');
+  $('dlg-ll').value = ov ? ov.ll : ''; $('dlg-memo').value = ov ? ov.memo : ''; $('dlg-err').textContent = '';
+  $('dlg-reset').classList.toggle('hidden', !ov);
+  setDlgSt(dlgCtx.st); timeHint(); llHint();
   $('dlg').classList.remove('hidden');
 }
-function setDlgSt(v) { dlgCtx.st = v; document.querySelectorAll('#dlg-st button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  $('dlg-time').disabled = !(v === '' || v === 'O'); }
+function timeHint() {
+  const c = dlgCtx, v = $('dlg-time').value, chk = c.checkIn ? `체크 기록 ${c.checkIn}` : '체크 기록 없음';
+  $('dlg-time-h').textContent = $('dlg-time').disabled ? chk + ' · 이 상태에서는 출근시각을 쓰지 않아요'
+    : !v ? chk + (c.ov && c.ov.time ? ' · 저장하면 수정 시각을 지워요' : ' · 시각을 넣고 저장하면 그 시각으로 계산해요')
+    : c.ov && c.ov.time && v === c.ov.time ? `${chk} → 관리자 수정 ${v}`
+    : v === c.checkIn ? chk + ' · 바꾸고 저장하면 수정돼요'
+    : `${chk} → 저장하면 ${v}으로 수정`;
+}
+function llHint() {
+  const v = $('dlg-ll').value;
+  $('dlg-ll-h').textContent = v === '인정' ? '이 날 기준을 12:05로 바꿔요' : v === '불인정' ? '전날 늦게 퇴근했어도 기준 10:05로 계산해요' : (dlgCtx.llAuto || '');
+}
+$('dlg-time').addEventListener('input', () => dlgCtx && timeHint());
+$('dlg-ll').addEventListener('change', () => dlgCtx && llHint());
+function setDlgSt(v) { dlgCtx.st = v; document.querySelectorAll('#dlg-st button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'O' && b.dataset.v === '')));
+  $('dlg-time').disabled = !(v === '' || v === 'O'); $('dlg-st-h').textContent = ST_HINT[v] || ''; timeHint(); }
 document.querySelectorAll('#dlg-st button').forEach(b => b.onclick = () => setDlgSt(b.dataset.v));
 const closeDlg = () => { $('dlg').classList.add('hidden'); dlgCtx = null; };
 $('dlg-x').onclick = $('dlg-cancel').onclick = closeDlg;
@@ -410,13 +445,18 @@ async function saveDay(clear) {
   if (!clear) {
     body.status = c.st; body.lateLeave = $('dlg-ll').value; body.memo = $('dlg-memo').value.trim();
     const tm = $('dlg-time').value;
-    if ((c.st === '' || c.st === 'O') && tm) body.time = tm;   // 저장하는 순간의 출근시각을 그대로 고정 (이전 수정도 유지)
+    // 시각을 바꿨거나 이미 관리자 수정 시각이 있을 때만 보냄 (체크 기록 그대로면 자동 계산 유지)
+    if ((c.st === '' || c.st === 'O') && tm && (tm !== c.checkIn || (c.ov && c.ov.time))) body.time = tm;
+    if (!body.status && !body.time && !body.lateLeave) {   // 메모만으로는 저장하지 않음
+      if (!c.ov) { closeDlg(); toast('바뀐 내용이 없어요'); return; }
+      clear = true;                                   // 모든 수정을 자동으로 돌리면 = 관리자 수정 지우기
+    }
   }
   $('dlg-save').disabled = $('dlg-reset').disabled = true; $('dlg-err').textContent = '';
   try {
     const r = await adminApi(body);
     if (!r.ok) { $('dlg-err').textContent = r.msg; return; }
-    applyDay(c.name, c.key, r.rec); closeDlg(); toast(clear ? '기록대로 되돌렸어요' : '저장했어요');
+    applyDay(c.name, c.key, r.rec); closeDlg(); toast(clear ? '관리자 수정을 지웠어요 (체크 기록으로 계산)' : '저장했어요');
   } catch (e) { if (e.message !== '세션 만료') $('dlg-err').textContent = '서버에 연결할 수 없습니다'; }
   finally { $('dlg-save').disabled = $('dlg-reset').disabled = false; }
 }
@@ -604,7 +644,7 @@ function renderToday() {
           <div class="tile-top"><span class="tile-name">${esc(x.name)}</span>${chip(r)}</div>
           <div class="tile-bot"><span class="tile-time">${r && r.in ? r.in : (k === 'ex' ? '' : '–')}</span>
             <span class="tile-base">${r && r.base ? '기준 ' + r.base : ''}${r && r.lateLeave ? ' <b class="star">★</b>' : ''}</span></div>
-            ${r && r.lateLeave && r.llNote ? `<span class="llo">★ 늦퇴 · ${esc(r.llNote)}</span>` : ''}
+            ${r && r.lateLeave && llTime(r.llNote) ? `<span class="llo">★ ${llTime(r.llNote)} 퇴근</span>` : ''}
             ${r && r.grace ? `<span class="llo grc">⏱ 서버 응답 시간 고려 인정</span>` : ''}
         </div>`; }).join('')}</div>
     </div>`;

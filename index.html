@@ -497,20 +497,23 @@ function renderToday(name, t) {
   $('m-date').textContent = `${t.date} (${t.dow})`;
   $('t-in').textContent = t.in || '-';
   $('t-in').classList.toggle('bad', t.status === '지각');
-  $('t-out').textContent = t.out || '-';
+  const tOut = dayOut(t.out) ? t.out : '';
+  $('t-out').textContent = tOut || '-';
   $('t-base').textContent = (t.base || '-') + (t.lateLeave ? (t.llNote ? `  (늦퇴 적용 · ${t.llNote})` : '  (늦퇴 적용)') : '');
   $('t-status').innerHTML = badge(t.status, t.weight) + (t.grace ? '<small class="grc">⏱ 서버 응답 시간 고려 인정</small>' : '');
   todayCard = t;
   // 출근·퇴근 버튼 상태
   $('b-in').classList.toggle('done', !!t.in);
   $('b-in-s').textContent = t.in ? `출근 완료 ${t.in}` : '위치 확인 후 기록';
-  $('b-out-s').textContent = t.out ? `퇴근 기록 ${t.out}` : '늦퇴일 때만';
+  $('b-out-s').textContent = tOut ? `퇴근 기록 ${tOut}` : '늦퇴일 때만';
   renderHomeWeek();
 }
 let todayCard = null, isLeader = false;
 
 let myMonth = '', myToday = '';
 function addMonth(m, n) { let [y, mo] = m.split('-').map(Number); mo += n; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return y + '-' + String(mo).padStart(2, '0'); }
+/* 다음날 새벽·아침 퇴근(24:00 이상)은 그날에 표시하지 않음 (다음날 늦퇴 근거로만 표시) */
+const dayOut = (o) => !!o && Number(String(o).slice(0, 2)) < 24;
 function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 /* 내 출근부: 월별 응답을 기억해 두고(폰에도 저장) 누르는 즉시 보여준 뒤, 서버 값으로 조용히 갱신.
    이전 달은 미리 받아 둬서 ‹ 를 눌러도 기다리지 않아요. */
@@ -629,7 +632,7 @@ async function renderWeekView() {
     if (d && d.status === '지각') { cnt++; sum += Number(d.weight); }
     if (d && d.status === '미체크') miss++;
     const right = k > today ? '<span class="muted">-</span>' : d ? badge(d.status, d.weight) : '<span class="muted">집계 전</span>';
-    const mid = d && d.in ? `출근 <b>${d.in}</b>${d.base ? ` · 기준 ${d.base}` : ''}${d.lateLeave ? ' ★' + (d.llNote ? ` ${escH(d.llNote)}` : '') : ''}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${d.out ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' + (d.llNote ? ` · ${escH(d.llNote)}` : '') : '');
+    const mid = d && d.in ? `출근 <b>${d.in}</b>${d.base ? ` · 기준 ${d.base}` : ''}${d.lateLeave ? ' ★' + (d.llNote ? ` ${escH(d.llNote)}` : '') : ''}${d.grace ? ' · ⏱ 응답 시간 인정' : ''}${dayOut(d.out) ? ` · 퇴근 ${d.out}` : ''}` : (d && d.lateLeave ? '★ 늦퇴 적용' + (d.llNote ? ` · ${escH(d.llNote)}` : '') : '');
     return `<div class="wr${k === today ? ' td' : ''}"><span class="d"><b>${md(k)}</b> ${DOWK[i]}</span><span class="muted">${mid}</span>${right}</div>`;
   }).join('');
   setStat('wk-cnt', cnt, cnt + '회'); setStat('wk-sum', sum, sum.toFixed(1)); setStat('wk-miss', miss, miss + '일');
