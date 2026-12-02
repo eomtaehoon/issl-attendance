@@ -176,6 +176,7 @@ textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 35%,transparent);
   background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hero-btn svg{width:19px;height:19px}
 .hero-btn.spin svg{animation:spin .8s linear infinite}
+.hero-btn.busy::after{display:none}.hero-btn.busy svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 body.sub .hero{padding:12px 22px 14px;padding-top:calc(12px + env(safe-area-inset-top));border-radius:0 0 20px 20px}
 body.sub .clock{font-size:22px;margin-top:2px}
@@ -253,6 +254,39 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
 .spn{display:inline-block;width:.9em;height:.9em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-.12em}
 .loading{position:relative}
 .loading::after{content:"불러오는 중…";position:absolute;left:50%;top:40px;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:var(--bg,#fff);box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:12.5px;font-weight:600;color:var(--blue,#2563eb)}
+
+.cf-plan{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--warn) 10%,var(--bg));border:1px dashed color-mix(in srgb,var(--warn) 45%,transparent)}
+.cf-plan-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px}.cf-plan-h b{color:var(--warn)}.cf-plan-h span{font-size:12px;color:var(--muted)}
+.cf-plan-w{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.cf-plan-w .num{font-weight:700;color:var(--fg);white-space:nowrap}.cf-plan-w small{color:var(--warn);font-weight:600}
+.cf-plan-w b{color:var(--warn);font-size:15px}
+/* ── 커피 ── */
+.cfhero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.cf-left{display:flex;align-items:baseline;gap:4px}
+.cf-n{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.cf-u{font-size:14px;font-weight:600;color:var(--muted)}
+.cf-sub{font-size:13px;color:var(--fg);margin:10px 0 0;line-height:1.55}
+.cf-pend{color:var(--warn);font-weight:700}
+.cf-form{margin-top:8px}
+.stepper{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:46px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.stepper button{height:100%;border:none;background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--fg);font-size:20px;font-weight:700;cursor:pointer}
+.stepper b{text-align:center;font-size:18px;color:var(--fg);font-variant-numeric:tabular-nums}
+.cf-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cf-btns .sbtn{height:44px}
+.sbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.cf-confirm{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--warn) 12%,var(--bg));font-size:13px;color:var(--fg)}
+.cf-confirm p{margin:0;white-space:pre-line}
+.cf-h{font-size:14px;margin:20px 0 4px}
+.cfi{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border-top:1px dashed var(--line);font-size:13.5px}
+.cfi:first-child{border-top:none}
+.cfi-d{font-weight:700}.cfi-d small{color:var(--muted);font-weight:500}
+.cfi-t{display:flex;flex-direction:column;min-width:0;font-weight:600}
+.cfi-t small{font-weight:500;color:var(--muted);font-size:12px;line-height:1.45}
+.cfi-q{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.cfi-q.plus{color:var(--bad)}.cfi-q.minus{color:var(--ok,#1f9d55)}
+.cf-cnt{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}.cf-cnt small{font-size:11px;font-weight:600;color:var(--muted);margin-left:1px}
+.cf-cnt.z{color:var(--muted);font-weight:600}
+.cf-team .tmr{cursor:default}
 </style>
 </head>
 <body>
@@ -317,6 +351,10 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
         <div class="row"><div><p class="kicker ck">This week</p><b>이번 주</b></div><span class="chev">›</span></div>
         <div class="hm-days" id="hm-days"></div>
         <p class="muted" id="hm-week-s" style="margin-top:8px"></p>
+      </button>
+      <button class="card sumcard" id="hm-cf" data-go="coffee">
+        <div class="row"><div><p class="kicker ck">Coffee</p><b>내 커피</b></div><span class="chev">›</span></div>
+        <p class="muted" id="hm-cf-s" style="margin-top:4px">불러오는 중…</p>
       </button>
       <button class="card sumcard" id="hm-req" data-go="request">
         <div class="row"><div><p class="kicker ck">Request</p><b>내 요청</b></div><span class="chev">›</span></div>
@@ -383,13 +421,44 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
     </div>
     </div>
 
+    <!-- 커피 벌칙 -->
+    <div class="pg hidden" id="pg-coffee">
+    <div class="card" id="cf">
+      <p class="kicker ck">Coffee</p>
+      <h2><b>커피</b> 벌칙</h2>
+      <div class="cfhero">
+        <div class="cf-left"><span class="cf-n" id="cf-left">-</span><span class="cf-u">회 남음</span></div>
+        <span class="chip c-ex" id="cf-roi">확인 중</span>
+      </div>
+      <div class="cf-plan hidden" id="cf-plan"></div>
+      <p class="cf-sub" id="cf-sub"></p>
+      <button class="pri" id="cf-open">커피 샀어요</button>
+      <div class="cf-form hidden" id="cf-form">
+        <label class="field">산 날짜<input type="date" id="cf-date"></label>
+        <p class="fhint" style="margin:6px 2px 0">몇 잔을 샀든 <b>1회</b>로 차감돼요</p>
+        <label class="field">메모 (선택)<input type="text" id="cf-memo" maxlength="100" placeholder="예: 메신저로 주문 받아 12잔 구매"></label>
+        <p class="ferr" id="cf-err"></p>
+        <div class="cf-confirm hidden" id="cf-confirm"><p id="cf-confirm-t"></p>
+          <div class="cf-btns"><button class="sbtn" id="cf-no" type="button">날짜 다시 볼게요</button><button class="sbtn on" id="cf-yes" type="button">맞아요, 요청</button></div></div>
+        <div class="cf-btns" id="cf-acts"><button class="sbtn" id="cf-cancel" type="button">취소</button><button class="sbtn on" id="cf-send" type="button">구매 요청 보내기</button></div>
+      </div>
+      <h3 class="cf-h">내역</h3>
+      <div id="cf-list"><p class="muted">불러오는 중…</p></div>
+      <details class="note nd" style="margin-top:14px"><summary><span>ⓘ</span><span>커피 벌칙 규칙</span><span class="more">자세히</span></summary>
+        <p>① 매주 <b>지난주(월~토) 지각 가중치 상위 5명</b>이 이번 주 <b>ROI</b>예요. 5등 동점자는 모두 포함돼요.<br>
+        ② ROI 주간에 지각하면 <b>지각 1번마다 커피 1회</b>가 추가 예정으로 잡히고, 관리자가 확인해 <b>확정</b>하면 알림과 함께 반영돼요.<br>
+        ③ <b>무단지각</b>: 평일 13:05 이후 출근(늦퇴 다음 날은 16:05 이후)이나 출근 기록이 없으면, 그날부터 <b>다음 주 토요일까지 ROI</b>예요. 무단지각 당일은 원래 ROI인 날일 때만 커피가 추가돼요.<br>
+        ④ 커피를 사면 [커피 샀어요]로 요청하고, 관리자가 승인하면 <b>1회</b> 차감돼요. 몇 잔을 샀는지는 상관없어요.</p></details>
+    </div>
+    </div>
+
     <!-- 우리 팀 (팀장만) -->
     <div class="pg hidden" id="pg-team">
     <div class="card" id="tm">
       <div class="sec-h">
         <div><p class="kicker ck" id="tm-kicker">Team</p><h2><b>우리 팀</b> 현황</h2></div>
       </div>
-      <div class="seg" id="tm-tabs" style="margin-bottom:12px"><button data-t="today" class="on">오늘</button><button data-t="week">주간</button><button data-t="month">월간</button><button data-t="req">요청<span id="tm-pend"></span></button></div>
+      <div class="seg" id="tm-tabs" style="margin-bottom:12px"><button data-t="today" class="on">오늘</button><button data-t="week">주간</button><button data-t="month">월간</button><button data-t="req">요청<span id="tm-pend"></span></button><button data-t="coffee">커피</button></div>
       <div id="tm-body"><p class="muted">불러오는 중…</p></div>
       <p class="muted" style="margin-top:10px">팀장 보기 전용이에요. 날짜나 이름을 누르면 상세가 보여요. 예외 요청 승인은 관리자가 해요.</p>
     </div>
@@ -439,6 +508,7 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
     <button data-go="home" class="on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>홈</button>
     <button data-go="record"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>출근부</button>
     <button data-go="request"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>요청<i class="bdg hidden" id="bdg-req"></i></button>
+    <button data-go="coffee"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg>커피<i class="bdg hidden" id="bdg-cf"></i></button>
     <button data-go="team" class="hidden" id="tb-team"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.6a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.5 3 5.2"/></svg>팀<i class="bdg hidden" id="bdg-team"></i></button>
     <button data-go="settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
   </nav>
@@ -482,7 +552,7 @@ function show(id) {
 }
 
 /* ---------- 탭 전환 (한 페이지 안에서 화면만 바꿈 · 주소 #탭 으로 Android 뒤로 가기 지원) ---------- */
-const TABS = ['home', 'record', 'request', 'team', 'settings'];
+const TABS = ['home', 'record', 'request', 'coffee', 'team', 'settings'];
 let curTab = '';
 function hist(fn, t) { try { history[fn]({ tab: t }, '', '#' + t); } catch (e) {} }
 function tabFromHash() { const t = location.hash.slice(1); return TABS.includes(t) && (t !== 'team' || isLeader) ? t : 'home'; }
@@ -491,12 +561,13 @@ function showTab(t, init) {
   curTab = t;
   TABS.forEach(x => $('pg-' + x).classList.toggle('hidden', x !== t));
   document.body.classList.toggle('sub', t !== 'home');
-  $('hero-k').textContent = 'ISSL · ' + ({ home: 'Attendance', record: '내 출근부', request: '예외 요청', team: '우리 팀', settings: '설정' })[t];
+  $('hero-k').textContent = 'ISSL · ' + ({ home: 'Attendance', record: '내 출근부', request: '예외 요청', coffee: '커피 벌칙', team: '우리 팀', settings: '설정' })[t];
   document.querySelectorAll('#tabbar [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === t));
   if (init) hist('replaceState', t);
   window.scrollTo(0, 0); clearMsg();
   if (t === 'record') renderWeekView();
   if (t === 'settings') checkLocPerm();
+  if (t === 'coffee') loadCoffee(!!CF);
 }
 function go(t) {
   if (t === curTab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -924,7 +995,7 @@ function renderRequests(list) {
       `최근: ${escH(last.kindLabel)} ${md(last.from)} · ${escH(last.status === '대기' ? '확인 대기' : last.status)}`;
   $('rq-list').innerHTML = (list && list.length ? '<p class="kv-l" style="margin:6px 0 0">내 요청</p>' : '') + (list || []).map(q => `
     <div class="rq">
-      <div class="rq-top"><b>${escH(q.kindLabel)} · ${q.from.slice(5).replace('-', '.')}${q.to && q.to !== q.from ? '~' + q.to.slice(5).replace('-', '.') : ''}${q.time ? ' ' + escH(q.time) : ''}</b><span class="chip ${chip[q.status] || 'c-ex'}">${escH(q.status)}</span></div>
+      <div class="rq-top"><b>${escH(q.kindLabel)} · ${q.from.slice(5).replace('-', '.')}${q.to && q.to !== q.from ? '~' + q.to.slice(5).replace('-', '.') : ''}${q.time && q.kind !== 'coffee' ? ' ' + escH(q.time) : ''}</b><span class="chip ${chip[q.status] || 'c-ex'}">${escH(q.status)}</span></div>
       <div class="rq-sub">${escH(q.reason)}${q.hasFile ? ' · 📎 증빙 첨부' : ''}</div>
       ${q.status === '반려' && q.note ? `<div class="rq-note">반려 사유: ${escH(q.note)}</div>` : ''}
       ${q.status === '대기' ? `<div><button class="lnk" data-cancel="${escH(q.id)}">요청 취소</button></div>` : ''}
@@ -1165,9 +1236,15 @@ function renderTeam() {
     $('tm-n').onclick = () => tmGo('month', addMonth(m, 1));
     return;
   }
+  if (TM.tab === 'coffee') {
+    const C = (d.coffee || []).slice().sort((a, b) => b.left - a.left);
+    B.innerHTML = C.length ? `<div class="cf-team">${C.map(x => `<div class="tmr"><b>${escH(x.name)}</b><span class="tm-t muted">${x.exempt ? '벌칙 제외' : ''}</span><span class="cf-cnt${x.left ? '' : ' z'}">${x.left}<small>회</small></span></div>`).join('')}</div>
+      <p class="muted" style="margin-top:8px">팀원별 남은 커피 횟수(확정분)만 보여요</p>` : '<p class="muted">정보가 없어요</p>';
+    return;
+  }
   const R = d.requests, card = (q, pend) => `
     <div class="rq">
-      <div class="rq-top"><b>${escH(q.name)} · ${escH(q.kindLabel)} · ${md(q.from)}${q.to && q.to !== q.from ? '~' + md(q.to) : ''}${q.time ? ' ' + escH(q.time) : ''}</b>
+      <div class="rq-top"><b>${escH(q.name)} · ${escH(q.kindLabel)} · ${md(q.from)}${q.to && q.to !== q.from ? '~' + md(q.to) : ''}${q.time && q.kind !== 'coffee' ? ' ' + escH(q.time) : ''}</b>
         <span class="chip ${pend ? 'c-wait' : q.status === '승인' ? 'c-ok' : q.status === '반려' ? 'c-late' : 'c-ex'}">${pend ? '관리자 확인 대기' : escH(q.status)}</span></div>
       <div class="rq-sub">${escH(q.reason)}${q.hasFile ? ' · 📎 증빙 첨부됨' : ''} · 요청 ${escH(q.at.slice(5, 16))}</div>
       ${q.status === '반려' && q.note ? `<div class="rq-note">반려 사유: ${escH(q.note)}</div>` : ''}
@@ -1219,6 +1296,69 @@ function saveHome(name, today, leader) {
         localStorage.setItem(HOME_KEY, JSON.stringify({ name, today, leader: leader == null ? !!o.leader : leader })); } catch (e) {}
 }
 setTimeout(() => { const b = $('boot-slow'); if (b && !$('v-boot').classList.contains('hidden')) b.textContent = '서버가 깨어나는 중이라 처음엔 몇 초 걸릴 수 있어요'; }, 5000);
+/* ---------- 커피 벌칙 ---------- */
+let CF = null, cfLoading = false;
+async function loadCoffee(quiet) {
+  if (cfLoading) return; cfLoading = true;
+  try {
+    const r = await api({ action: 'myCoffee', token: localStorage.getItem(TOKEN_KEY) }, { quiet, label: '커피 내역 불러오는 중' });
+    if (r.ok) { CF = r; renderCoffee(); }
+  } catch (e) { if (!quiet) msg(e.message, 'err'); } finally { cfLoading = false; }
+}
+const dowK = (k) => '일월화수목금토'[new Date(k + 'T00:00:00Z').getUTCDay()];
+function renderCoffee() {
+  const c = CF; if (!c) return;
+  const can = c.left - c.pending;
+  $('cf-left').textContent = c.left;
+  const chip = $('cf-roi');
+  chip.className = 'chip ' + (c.exempt ? 'c-ex' : c.roi ? 'c-late' : 'c-ok');
+  chip.textContent = c.exempt ? '벌칙 제외' : c.roi ? '이번 주 ROI' : 'ROI 아님';
+  // 추가 예정 (관리자 확정 전)
+  const P = c.plannedItems || [];
+  $('cf-plan').innerHTML = P.length ? `<div class="cf-plan-h"><b>추가 예정 ${c.planned}회</b><span>관리자 확정 전</span></div>` +
+    P.map(p => `<div class="cf-plan-w"><span class="num">${p.label}${p.running ? ' <small>진행 중</small>' : ''}</span><span>${p.days.map(d => `${md(d.date)} ${escH(d.text)}`).join('<br>')}</span><b>+${p.count}</b></div>`).join('') : '';
+  $('cf-plan').classList.toggle('hidden', !P.length);
+  $('cf-sub').innerHTML = c.exempt ? '커피 벌칙에서 제외된 인원이에요.'
+    : (c.roi ? `<b>${md(c.roiUntil)} (${dowK(c.roiUntil)})까지</b> 지각할 때마다 커피 +1회 · ${escH(c.roiWhy)}`
+             : (c.myRank ? `이번 주 내 가중치 <b>${Number(c.myWeight).toFixed(1)}</b> · 현재 ${c.myRank}위 <span class="muted">(상위 5명은 다음 주 ROI)</span>` : '이번 주 지각 없음 · 다음 주 ROI 대상 아님'))
+    + (c.pending ? `<br><span class="cf-pend">구매 승인 대기 ${c.pending}회</span>` : '');
+  $('cf-open').disabled = can <= 0;
+  $('cf-open').textContent = can > 0 ? '커피 샀어요' : c.pending ? '구매 요청 승인 대기 중' : '남은 커피 횟수가 없어요';
+  const NM = { '확정': '지각 추가 확정', '이관': '노션 기록', '구매': '구매 차감', '조정': '관리자 조정' };
+  $('cf-list').innerHTML = c.items.length ? c.items.map(x => `<div class="cfi">
+      <span class="cfi-d num">${md(x.date)} <small>${dowK(x.date)}</small></span>
+      <span class="cfi-t">${escH(NM[x.kind] || x.kind)}<small>${escH(x.text || '')}</small></span>
+      <span class="cfi-q ${x.qty > 0 ? 'plus' : 'minus'}">${x.qty > 0 ? '+' : '−'}${Math.abs(x.qty)}</span></div>`).join('') : '<p class="muted">아직 확정된 내역이 없어요</p>';
+  // 홈 카드 · 탭 배지
+  $('hm-cf-s').innerHTML = c.exempt ? '커피 벌칙 제외' : `남은 커피 <b>${c.left}</b>회${c.planned ? ` · 추가 예정 ${c.planned}회` : ''}${c.roi ? ' · <span style="color:var(--bad);font-weight:700">이번 주 ROI</span>' : ''}${c.pending ? ` · 구매 승인 대기` : ''}`;
+  $('bdg-cf').textContent = c.left; $('bdg-cf').classList.toggle('hidden', !(c.left > 0));
+}
+$('cf-open').onclick = () => {
+  $('cf-form').classList.remove('hidden'); $('cf-open').classList.add('hidden');
+  if (!$('cf-date').value) $('cf-date').value = kstToday();
+  $('cf-date').max = kstToday(); $('cf-err').textContent = ''; $('cf-confirm').classList.add('hidden'); $('cf-acts').classList.remove('hidden');
+};
+const cfClose = () => { $('cf-form').classList.add('hidden'); $('cf-open').classList.remove('hidden'); };
+$('cf-cancel').onclick = cfClose;
+$('cf-date').oninput = () => { $('cf-err').textContent = ''; $('cf-confirm').classList.add('hidden'); $('cf-acts').classList.remove('hidden'); };
+async function cfSend(force) {
+  const date = $('cf-date').value;
+  if (!date) { $('cf-err').textContent = '산 날짜를 고르세요'; return; }
+  const btn = force ? $('cf-yes') : $('cf-send'); btn.disabled = true; busyBtn(btn, true);
+  try {
+    const r = await api({ action: 'myRequest', token: localStorage.getItem(TOKEN_KEY), kind: 'coffee', from: date, to: date,
+                          reason: $('cf-memo').value.trim(), force: !!force }, { label: '구매 요청 보내는 중' });
+    if (!r.ok && r.confirm) { $('cf-confirm-t').textContent = r.msg; $('cf-confirm').classList.remove('hidden'); $('cf-acts').classList.add('hidden'); return; }
+    if (!r.ok) { $('cf-err').textContent = r.msg; return; }
+    msg('구매 요청을 보냈어요. 관리자가 승인하면 1회 차감돼요', 'ok');
+    $('cf-memo').value = ''; cfClose(); loadCoffee(true); loadMine(myMonth);
+  } catch (e) { $('cf-err').textContent = e.message; }
+  finally { btn.disabled = false; busyBtn(btn, false); }
+}
+$('cf-send').onclick = () => cfSend(false);
+$('cf-yes').onclick = () => cfSend(true);
+$('cf-no').onclick = () => { $('cf-confirm').classList.add('hidden'); $('cf-acts').classList.remove('hidden'); $('cf-date').focus(); };
+
 async function init(silent) {
   if (!API_URL || API_URL.startsWith('PASTE')) { msg('config.js의 API_URL을 설정해주세요', 'err'); return; }
   const token = localStorage.getItem(TOKEN_KEY);
@@ -1246,6 +1386,7 @@ async function init(silent) {
     $('me-team').textContent = r.team ? r.team.name + (r.team.leader ? ' · 팀장' : '') : '-';
     if (r.team && r.team.leader) { setLeader(true); loadTeam(); } else setLeader(false);
     lastRefresh = Date.now(); renderHomeWeek(); if (curTab === 'record') renderWeekView();
+    loadCoffee(true);
   } catch (e) {
     if (!home) {
       if (!$('v-boot').classList.contains('hidden'))
