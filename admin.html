@@ -1246,6 +1246,34 @@ function openCoffeePerson(name) {
 $('cfd-x').onclick = () => { $('cfd').classList.add('hidden'); cfdName = ''; };
 $('cfd').addEventListener('click', (e) => { if (e.target === $('cfd')) { $('cfd').classList.add('hidden'); cfdName = ''; } });
 
+/* 관리자 알림(새 요청 알림) 받는 사람 */
+function renderReqNotify() {
+  const M = (D.members || []).filter(m => m.active), cur = new Set(D.reqNotify || []);
+  const missing = [...cur].filter(n => !M.some(m => m.name === n));
+  $('rn-card').innerHTML = `
+    <div class="sec-head"><div><p class="kicker">Admin alerts</p><h2><b>관리자 알림</b> 받는 사람</h2></div>
+      <p class="hint">새 예외 요청·커피 구매 요청이 오면 고른 사람의 폰으로 푸시가 가요 · 점선 = 그 사람이 앱에서 알림을 켜지 않아 받지 못해요</p></div>
+    <div class="ntpick" id="rn-pick">${M.map(m => `<button class="${cur.has(m.name) ? 'on' : ''} ${m.push ? '' : 'off'}" data-rn="${esc(m.name)}">${esc(m.name)}</button>`).join('')}</div>
+    ${missing.length ? `<p class="hint" style="margin-top:6px">설정에 있지만 사용 중인 인원이 아님: ${missing.map(esc).join(', ')} (저장하면 빠져요)</p>` : ''}
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn pri" id="rn-save">저장</button><span class="hint" id="rn-st"></span>
+    </div>`;
+  const st = () => {
+    const sel = [...document.querySelectorAll('#rn-pick [data-rn].on')].map(b => b.dataset.rn);
+    const off = sel.filter(n => !(M.find(m => m.name === n) || {}).push);
+    $('rn-st').innerHTML = !sel.length ? '<span style="color:var(--bad)">아무도 고르지 않으면 새 요청 알림이 가지 않아요</span>'
+      : `${sel.map(esc).join(', ')}${off.length ? ` · <span style="color:var(--warn)">${off.map(esc).join(', ')}은(는) 알림 꺼짐</span>` : ''}`;
+  };
+  document.querySelectorAll('#rn-pick [data-rn]').forEach(b => b.onclick = () => { b.classList.toggle('on'); st(); });
+  $('rn-save').onclick = async () => {
+    const names = [...document.querySelectorAll('#rn-pick [data-rn].on')].map(b => b.dataset.rn);
+    $('rn-save').disabled = true;
+    try { const r = await adminApi({ action: 'adminSetNotify', names }); if (!r.ok) { toast(r.msg); return; } D.reqNotify = r.names; toast(r.names.length ? '관리자 알림: ' + r.names.join(', ') : '관리자 알림을 아무에게도 보내지 않아요'); renderReqNotify(); }
+    catch (e) {} finally { if ($('rn-save')) $('rn-save').disabled = false; }
+  };
+  st();
+}
+
 /* 직접 알림 보내기 (인원 탭) */
 const ntState = { sel: new Set(), title: '', body: '' };
 function renderNotice() {
@@ -1352,6 +1380,7 @@ function renderMember() {
   };
   $('t-member').innerHTML = `
     <div class="card" style="padding:22px" id="nt-card"></div>
+    <div class="card" style="padding:22px" id="rn-card"></div>
     <div class="card" style="padding:22px">
       <div class="sec-head"><div><p class="kicker">Teams</p><h2><b>팀</b> 구성</h2></div>
         <p class="hint">아래 목록에서 팀과 팀장을 정해요. <b>팀장</b>은 폰 출근 화면에서 팀원의 오늘·주간·월간 현황과 요청 내역을 볼 수 있어요 (승인은 관리자만)</p></div>
@@ -1372,7 +1401,7 @@ function renderMember() {
       <div class="card mbr-list">${M.length ? on.concat(off).map(row).join('') : '<div class="empty">인원이 없어요</div>'}</div>
       <p class="hint" style="margin-top:10px"><b>삭제</b>는 목록에서 아예 지우고 그 사람의 기기도 사용 해제해요. 지난 출근 기록은 시트에 남지만 화면 집계에서는 빠져요. 보통은 <b>사용 중지</b>를 권장해요. 이름을 바꾸려면 새 이름으로 추가한 뒤 이전 이름을 사용 중지하세요.</p>
     </div>`;
-  renderNotice();
+  renderNotice(); renderReqNotify();
   $('mb-name').oninput = () => $('mb-err').textContent = '';
   $('mb-name').onkeydown = (e) => { if (e.key === 'Enter') $('mb-add').click(); };
   $('mb-add').onclick = async () => {
