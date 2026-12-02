@@ -956,6 +956,25 @@ function renderNotify(n) {
   $('nt-push-btn').classList.toggle('on', !pushOn && sup.ok);
   $('nt-push-btn').disabled = !pushOn && !sup.ok;
 }
+/* 알림 등록 자동 갱신: 앱을 열 때 (12시간에 한 번) 이 폰의 알림 토큰을 다시 받아 바뀌었으면 서버에 다시 저장.
+   토큰이 바뀌거나 만료돼 서버에서 지워진 경우에도 사용자가 다시 켜지 않아도 계속 받아요. 직접 끈 경우는 건드리지 않음 */
+const PUSH_TOK = 'issl_push_tok', PUSH_SYNC = 'issl_push_sync';
+let pushSyncing = false;
+async function syncPush(n) {
+  if (pushSyncing || !n) return;
+  try {
+    if (!pushSupport().ok || Notification.permission !== 'granted') return;
+    const had = localStorage.getItem(PUSH_TOK), last = Number(localStorage.getItem(PUSH_SYNC) || 0);
+    if (!n.push && !had) return;                                   // 켠 적 없음 또는 직접 끔
+    if (n.push && had && Date.now() - last < 12 * 3600e3) return;  // 최근에 확인함
+    pushSyncing = true;
+    const pt = await fcmToken();
+    localStorage.setItem(PUSH_SYNC, String(Date.now()));
+    if (!pt || (n.push && pt === had)) return;
+    const r = await api({ action: 'pushRegister', token: localStorage.getItem(TOKEN_KEY), pushToken: pt }, { quiet: true, note: false });
+    if (r.ok) { localStorage.setItem(PUSH_TOK, pt); renderNotify({ push: true }); }
+  } catch (e) {} finally { pushSyncing = false; }
+}
 async function fcmToken() {
   const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
   const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
@@ -969,7 +988,7 @@ $('nt-push-btn').onclick = async () => {
     if (pushOn) {
       st('끄는 중…');
       const r = await api({ action: 'pushRegister', token: localStorage.getItem(TOKEN_KEY), pushToken: 'x'.repeat(20), off: true });
-      if (r.ok) { msg('푸시 알림을 껐어요', 'info'); renderNotify({ push: false }); }
+      if (r.ok) { try { localStorage.removeItem(PUSH_TOK); } catch (e) {} msg('푸시 알림을 껐어요', 'info'); renderNotify({ push: false }); }
       return;
     }
     st('알림 권한 확인 중…');
@@ -980,6 +999,7 @@ $('nt-push-btn').onclick = async () => {
     st('저장 중…');
     const r = await api({ action: 'pushRegister', token: localStorage.getItem(TOKEN_KEY), pushToken: pt });
     if (!r.ok) { $('nt-err').textContent = r.msg; return; }
+    try { localStorage.setItem(PUSH_TOK, pt); localStorage.setItem(PUSH_SYNC, String(Date.now())); } catch (e) {}
     msg('푸시 알림을 켰어요', 'ok'); renderNotify({ push: true });
   } catch (e) { $('nt-err').textContent = '알림을 켜지 못했어요. 잠시 후 다시 시도하세요'; }
   finally { busyBtn($('nt-push-btn'), false); $('nt-push-btn').disabled = false; renderNotify({ push: pushOn }); }
@@ -1220,7 +1240,7 @@ async function init(silent) {
     if ($('v-main').classList.contains('hidden')) show('v-main');
     renderToday(r.name, r.todayCard); saveHome(r.name, r.todayCard, !!(r.team && r.team.leader)); gpsWarm(true);
     myToday = r.today; myMonth = r.month; mineWant = r.month;
-    renderMine(r); renderRequests(r.requests); renderNotify(r.notify);
+    renderMine(r); renderRequests(r.requests); renderNotify(r.notify); setTimeout(() => syncPush(r.notify), 1500);
     if (!$('rq-from').value) { $('rq-from').value = r.today; $('rq-to').value = r.today; }
     prefetchPrev(r);
     $('me-team').textContent = r.team ? r.team.name + (r.team.leader ? ' · 팀장' : '') : '-';

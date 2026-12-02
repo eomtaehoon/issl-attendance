@@ -186,6 +186,9 @@ h2 b{font-weight:800}
 .drow .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mmore{display:block;width:100%;margin-top:8px;padding:10px;border:1px dashed rgba(255,255,255,.18);border-radius:12px;background:transparent;color:#9fb2d4;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 @media (max-width:640px){.drow{grid-template-columns:minmax(0,1fr) auto auto;}.drow .num,.drow > .hint:nth-child(2){display:none}}
+.tmemo{display:block;margin-top:6px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tsus{display:block;margin-top:6px;font-size:12px;font-weight:600;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dlg-sus{margin:4px 0 0;padding:8px 10px;border-radius:10px;font-size:var(--cap);color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
 .llo.grc{color:var(--muted);font-weight:500}
 .llo{font-size:11px;font-weight:600;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .syswarn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad);font-size:var(--cap)}
@@ -337,6 +340,7 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
   <div class="row"><div><p class="kicker" id="dlg-k"></p><h2 id="dlg-t"></h2></div><button class="btn sm" id="dlg-x" aria-label="닫기">✕</button></div>
   <p class="hint" id="dlg-now" style="margin:6px 0 4px"></p>
   <p class="dlg-ov hidden" id="dlg-ov"></p>
+  <p class="dlg-sus hidden" id="dlg-sus"></p>
   <label class="field" style="margin-top:8px">상태</label>
   <div class="seg dlg-seg" id="dlg-st">
     <button data-v="">평일</button><button data-v="P">P</button><button data-v="출장">출장</button><button data-v="Fab">Fab</button><button data-v="병원">병원</button><button data-v="휴가">휴가</button><button data-v="휴일">휴일</button>
@@ -472,6 +476,10 @@ document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
 });
 
 /* 예외 메모의 요청 번호(R261201-91a75578b8)는 시트 추적용 → 화면에서는 숨김 (카드에 마우스를 올리면 보임) */
+/* 예외(P·출장·병원 등) 카드 아래에 보여줄 사유: 요청 번호·'요청 승인' 머리말은 빼고 사유만 */
+const susOf = (name, key) => (D.suspects || []).filter(x => x.name === name && x.key === key);
+const susText = (L) => L.map(x => `${x.type} ${x.at.slice(6)} · ${x.why}`).join(' / ');
+const exReason = (r) => r && r.ov && r.ov.memo ? String(r.ov.memo).split(' / ').map(x => x.replace(/^요청 승인 R\d{6}-[0-9a-f]{10}:\s*/, '').trim()).filter(x => x && x !== '관리자 추가' && x !== '관리자 화면에서 수정').join(' · ') : '';
 const memoView = (m) => String(m || '').replace(/^요청 승인 R\d{6}-[0-9a-f]{10}:\s*/, '요청 승인 · ');
 /* 출근 장소: 오늘 카드는 이름표, 주간 칸은 연구실이 아닐 때만 한 글자 */
 const plCls = (p) => p === '측정실' ? 'pl-m' : 'pl-l';
@@ -505,7 +513,7 @@ function openDay(name, key) {
   const r = findRec(name, key) || {}, ov = r.ov && r.ov.src === 'admin' && !r.ov.all ? r.ov : null;
   // 이미 관리자 수정이 있으면 그 값으로, 없으면 '자동'으로 시작 (정상은 체크 기록에서 온 것일 수 있어 자동)
   dlgCtx = { name, key, ov, checkIn: r.chkIn != null ? r.chkIn : (ov && ov.time ? '' : (r.in || '')),
-             st: ov ? ov.status : (['P', '출장', 'Fab', '휴일'].includes(r.status) ? r.status : '') };
+             st: ov ? ov.status : (['P', '출장', 'Fab', '병원', '휴가', '휴일'].includes(r.status) ? r.status : '') };
   const dow = ['일','월','화','수','목','금','토'][new Date(key + 'T00:00:00Z').getUTCDay()];
   $('dlg-k').textContent = `${key} (${dow})`; $('dlg-t').innerHTML = `<b>${esc(name)}</b> 기록 수정`;
   $('dlg-now').innerHTML = '현재: ' + (r.status ? `<b>${esc(r.status === '지각' ? '지각 ' + f1(r.weight) : r.status === 'O' ? '정상' : r.status)}</b>` : '<b>출근 전</b>') +
@@ -513,6 +521,9 @@ function openDay(name, key) {
   const ovTxt = ov ? [ov.status ? '상태 ' + (ov.status === 'O' ? '정상' : ov.status) : '', ov.time ? '출근 ' + ov.time + '으로 수정' : '', ov.ll ? (/^\d{1,2}:\d{2}$/.test(ov.ll) ? '전날 퇴근 ' + ov.ll + '으로 수정' : '늦퇴 ' + ov.ll) : ''].filter(Boolean).join(' · ') : '';
   $('dlg-ov').textContent = ov ? '✎ 관리자 수정 적용 중: ' + (ovTxt || '메모만') + (ov.memo ? ` — ${memoView(ov.memo)}` : '') : '';
   $('dlg-ov').classList.toggle('hidden', !ov);
+  const S = susOf(name, key);
+  $('dlg-sus').textContent = S.length ? '⚠ 위치 의심 — ' + susText(S) + ' (체크는 처리됨 · 본인 확인 후 필요하면 수정하세요)' : '';
+  $('dlg-sus').classList.toggle('hidden', !S.length);
   $('dlg-time').value = (ov && ov.time) || dlgCtx.checkIn || '';
   // 전날 퇴근시간: 관리자 수정값 > 실제 퇴근 체크 기록 (이전 방식 '인정/불인정'은 그대로 유지)
   const ovLL = ov ? ov.ll : '', isHM = /^\d{1,2}:\d{2}$/.test(ovLL);
@@ -773,6 +784,8 @@ function renderToday() {
           <div class="tile-bot"><span class="tile-time">${r && r.in ? r.in : (k === 'ex' ? '' : '–')}</span>
             ${r && r.inPlace ? plChip(r.inPlace) : ''}</div>
             ${r && r.lateLeave && llTime(r.llNote) ? `<span class="llo">★ ${llTime(r.llNote)} 퇴근</span>` : ''}
+            ${k === 'ex' && exReason(r) ? `<span class="tmemo" title="${esc(exReason(r))}">${esc(exReason(r))}</span>` : ''}
+            ${(() => { const S = susOf(x.name, D.today); return S.length ? `<span class="tsus" title="${esc(susText(S))}">⚠ ${esc(S[0].why)}</span>` : ''; })()}
             ${r && r.grace ? `<span class="llo grc">⏱ 서버 응답 시간 고려 인정</span>` : ''}
         </div>`; }).join('')}</div>
     </div>`;
@@ -1116,18 +1129,26 @@ function renderExcept() {
 
 function renderLog() {
   const R = D.rejects;
+  const SU = D.suspects || [];
   $('t-log').innerHTML = `
-    <div class="sec-head"><div><p class="kicker">Rejected</p><h2><b>거부된</b> 체크 시도</h2></div>
+    <div class="sec-head"><div><p class="kicker">Location check · 최근 30일</p><h2><b>위치 의심</b> 기록</h2></div>
+      <p class="hint">체크는 그대로 처리됐어요 · 본인에게는 보이지 않아요 · 한 번은 우연일 수 있으니 반복되는지 보세요</p></div>
+    ${SU.length ? `<div style="display:grid;gap:8px">${SU.map(x => `
+      <div class="card lrow edit" data-n="${esc(x.name)}" data-k="${esc(x.key)}" title="눌러서 그날 기록 보기">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="name">${esc(x.name)}</span><span class="chip c-late">${esc(x.type)}</span><span class="hint num">${esc(x.at)}</span>${x.place ? plChip(x.place) : ''}</div>
+        <span class="hint" style="color:var(--warn);font-weight:600">⚠ ${esc(x.why)}</span>
+      </div>`).join('')}</div>` : '<div class="band empty">의심 기록이 없어요</div>'}
+    <div class="sec-head" style="margin-top:10px"><div><p class="kicker">Rejected</p><h2><b>거부된</b> 체크 시도</h2></div>
       <p class="hint">"범위 밖"·"정확도"가 잦으면 <b>장소</b> 시트 반경이나 <b>설정</b>의 허용정확도를 늘리세요</p></div>
     ${R.length ? `<div style="display:grid;gap:8px">${R.map(x => `
       <div class="card lrow">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="name">${esc(x.name)}</span><span class="chip c-ex">${esc(x.type)}</span><span class="hint num">${esc(x.at)}</span></div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="hint">${esc(x.why)}</span>${x.dist !== '' && x.dist != null ? `<span class="chip c-tint num">${esc(x.dist)}m · ±${esc(x.acc)}m</span>` : ''}</div>
       </div>`).join('')}</div>` : '<div class="band empty">거부된 시도가 없어요</div>'}
-    <div class="sec-head" style="margin-top:10px"><div><p class="kicker">Notices</p><h2><b>미체크 알림</b> 발송 기록</h2></div><p class="hint">평일 13:00 · 늦퇴 다음날 15:00 · 관리자에게는 보내지 않음</p></div>
+    <div class="sec-head" style="margin-top:10px"><div><p class="kicker">Notices</p><h2><b>알림</b> 발송 기록</h2></div><p class="hint">미체크 알림(평일 13:00 · 늦퇴 다음날 15:00) · 새 요청 · 승인/반려 알림 · "미등록"은 그 사람이 앱에서 푸시 알림을 켜지 않은 경우</p></div>
     ${(D.notices || []).length ? `<div style="display:grid;gap:8px">${D.notices.map(x => `
       <div class="card lrow">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="name">${esc(x.name)}</span><span class="chip ${x.result === '발송' ? 'c-ok' : 'c-late'}">${esc(x.result)}</span><span class="chip c-tint">${esc(x.channel)}</span><span class="hint num">${esc(x.at)}</span></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="name">${esc(x.name)}</span><span class="chip ${x.result === '발송' ? 'c-ok' : x.result === '미등록' ? 'c-ex' : 'c-late'}">${esc(x.result)}</span><span class="chip c-tint">${esc(x.channel)}</span><span class="hint num">${esc(x.at)}</span></div>
         <span class="hint">${esc(x.why)}</span>
       </div>`).join('')}</div>` : '<div class="band empty">보낸 알림이 없어요</div>'}
     <div class="sec-head" style="margin-top:10px"><div><p class="kicker">System</p><h2><b>백업</b> · 오류</h2></div>
@@ -1138,6 +1159,11 @@ function renderLog() {
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="chip c-late">${esc(x.where)}</span><span class="hint num">${esc(x.at)}</span></div>
         <span class="hint">${esc(x.msg)}</span>
       </div>`).join('')}</div>` : '<div class="band empty" style="margin-top:8px">최근 7일 오류가 없어요</div>'}`;
+  // 불러온 범위(이번 주·오늘) 안의 날만 눌러서 수정 창을 열 수 있음
+  document.querySelectorAll('#t-log .lrow.edit').forEach(c => {
+    if (findRec(c.dataset.n, c.dataset.k)) c.onclick = () => openDay(c.dataset.n, c.dataset.k);
+    else { c.classList.remove('edit'); c.removeAttribute('title'); }
+  });
 }
 
 if (!API_URL || API_URL.startsWith('PASTE')) { document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c4453c;color:#fff;padding:10px;text-align:center;font-size:13px">config.js의 API_URL을 설정해주세요</div>'); }
