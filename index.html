@@ -41,6 +41,8 @@ h2{font-size:19px;font-weight:300;letter-spacing:-.03em;margin:2px 0 0}h2 b{font
 .big.bad{color:var(--bad)}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding-top:12px;margin-top:12px;border-top:1px dashed var(--line)}
 .kv-l{font-size:12.5px;color:var(--muted)}.kv-v{font-weight:700;font-variant-numeric:tabular-nums}
+.kv-roi{border-top:none;padding-top:0;margin-top:10px}.kv-s{font-size:12.5px;font-weight:600;color:var(--muted)}
+.kv-roi .chip{font-size:11.5px;padding:2px 8px;vertical-align:1px}
 .chip{font-size:12.5px;font-weight:600;padding:3px 12px;border-radius:999px;white-space:nowrap}
 .c-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .c-late{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
@@ -260,6 +262,12 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
 .cf-plan-w{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;margin-top:8px;font-size:12.5px;color:var(--muted)}
 .cf-plan-w .num{font-weight:700;color:var(--fg);white-space:nowrap}.cf-plan-w small{color:var(--warn);font-weight:600}
 .cf-plan-w b{color:var(--warn);font-size:15px}
+.hm-roi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.hm-roi > div{display:flex;flex-direction:column;gap:2px;padding:10px 10px;border-radius:12px;background:color-mix(in srgb,var(--fg) 4%,transparent);min-width:0}
+.hm-roi span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.hm-roi b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;align-items:baseline;gap:3px;flex-wrap:wrap}
+.hm-roi b small{font-size:11px;font-weight:600;color:var(--muted)}
+.hm-roi .roi-y{color:var(--bad)}.hm-roi .roi-n{color:var(--ok,#1f9d55)}
 /* ── 커피 ── */
 .cfhero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .cf-left{display:flex;align-items:baseline;gap:4px}
@@ -340,6 +348,10 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
           <div><div class="kv-l">퇴근 (늦퇴용)</div><div class="kv-v" id="t-out">-</div></div>
           <div><div class="kv-l">출근 위치</div><div class="kv-v" id="t-place">-</div></div>
         </div>
+        <div class="kv kv-roi hidden" id="t-roiwrap">
+          <div><div class="kv-l">지난주 가중치 · 등수</div><div class="kv-v" id="t-lw">-</div></div>
+          <div><div class="kv-l">이번 주 ROI</div><div class="kv-v" id="t-roi">-</div></div>
+        </div>
       </div>
       <div class="btns">
         <button class="act in" id="b-in"><span id="b-in-t">출근</span><small id="b-in-s">위치 확인 후 기록</small></button>
@@ -353,8 +365,13 @@ button.busy::after,.btn.busy::after{content:"";display:inline-block;width:.85em;
         <p class="muted" id="hm-week-s" style="margin-top:8px"></p>
       </button>
       <button class="card sumcard" id="hm-cf" data-go="coffee">
-        <div class="row"><div><p class="kicker ck">Coffee</p><b>내 커피</b></div><span class="chev">›</span></div>
-        <p class="muted" id="hm-cf-s" style="margin-top:4px">불러오는 중…</p>
+        <div class="row"><div><p class="kicker ck">ROI · Coffee</p><b>지난주 순위 · 커피</b></div><span class="chev">›</span></div>
+        <div class="hm-roi" id="hm-roi">
+          <div><span>지난주 가중치</span><b id="hm-lw">-</b></div>
+          <div><span>지난주 등수</span><b id="hm-lr">-</b></div>
+          <div><span>이번 주 ROI</span><b id="hm-ro">-</b></div>
+        </div>
+        <p class="muted" id="hm-cf-s" style="margin-top:8px">불러오는 중…</p>
       </button>
       <button class="card sumcard" id="hm-req" data-go="request">
         <div class="row"><div><p class="kicker ck">Request</p><b>내 요청</b></div><span class="chev">›</span></div>
@@ -1305,6 +1322,7 @@ async function loadCoffee(quiet) {
     if (r.ok) { CF = r; renderCoffee(); }
   } catch (e) { if (!quiet) msg(e.message, 'err'); } finally { cfLoading = false; }
 }
+const rankTxt = (r, tie) => (tie > 1 ? '공동 ' : '') + r + '위';
 const dowK = (k) => '일월화수목금토'[new Date(k + 'T00:00:00Z').getUTCDay()];
 function renderCoffee() {
   const c = CF; if (!c) return;
@@ -1320,7 +1338,8 @@ function renderCoffee() {
   $('cf-plan').classList.toggle('hidden', !P.length);
   $('cf-sub').innerHTML = c.exempt ? '커피 벌칙에서 제외된 인원이에요.'
     : (c.roi ? `<b>${md(c.roiUntil)} (${dowK(c.roiUntil)})까지</b> 지각할 때마다 커피 +1회 · ${escH(c.roiWhy)}`
-             : (c.myRank ? `이번 주 내 가중치 <b>${Number(c.myWeight).toFixed(1)}</b> · 현재 ${c.myRank}위 <span class="muted">(상위 5명은 다음 주 ROI)</span>` : '이번 주 지각 없음 · 다음 주 ROI 대상 아님'))
+             : (c.myRank ? `이번 주 내 가중치 <b>${Number(c.myWeight).toFixed(1)}</b> · 현재 ${rankTxt(c.myRank, c.myTie)} <span class="muted">(상위 5명은 다음 주 ROI)</span>` : '이번 주 지각 없음 · 다음 주 ROI 대상 아님'))
+    + (!c.exempt && c.lastWeek ? `<br><span class="muted">지난주(${md(c.lastWeek.start)}~${md(c.lastWeek.end)}) 가중치 ${Number(c.lastWeek.weight).toFixed(1)}${c.lastWeek.rank ? ' · ' + rankTxt(c.lastWeek.rank, c.lastWeek.tie) : ' · 지각 없음'}</span>` : '')
     + (c.pending ? `<br><span class="cf-pend">구매 승인 대기 ${c.pending}회</span>` : '');
   $('cf-open').disabled = can <= 0;
   $('cf-open').textContent = can > 0 ? '커피 샀어요' : c.pending ? '구매 요청 승인 대기 중' : '남은 커피 횟수가 없어요';
@@ -1330,6 +1349,16 @@ function renderCoffee() {
       <span class="cfi-t">${escH(NM[x.kind] || x.kind)}<small>${escH(x.text || '')}</small></span>
       <span class="cfi-q ${x.qty > 0 ? 'plus' : 'minus'}">${x.qty > 0 ? '+' : '−'}${Math.abs(x.qty)}</span></div>`).join('') : '<p class="muted">아직 확정된 내역이 없어요</p>';
   // 홈 카드 · 탭 배지
+  const L = c.lastWeek;
+  // 홈 오늘 카드: 지난주 가중치·등수 / 이번 주 ROI
+  $('t-lw').innerHTML = c.exempt ? '<span class="muted">벌칙 제외</span>'
+    : L ? `${Number(L.weight).toFixed(1)} <span class="kv-s">· ${L.rank ? rankTxt(L.rank, L.tie) + ' / ' + L.of + '명' : '지각 없음'}</span>` : '-';
+  $('t-roi').innerHTML = c.exempt ? '<span class="muted">-</span>'
+    : c.roi ? `<span class="chip c-late">ROI</span> <span class="kv-s">${md(c.roiUntil)}까지</span>` : '<span class="chip c-ok">아님</span>';
+  $('t-roiwrap').classList.remove('hidden');
+  $('hm-lw').textContent = c.exempt ? '-' : L ? Number(L.weight).toFixed(1) : '-';
+  $('hm-lr').innerHTML = c.exempt ? '<small>벌칙 제외</small>' : L && L.rank ? `${rankTxt(L.rank, L.tie)}<small>/${L.of}명</small>` : '<small>지각 없음</small>';
+  $('hm-ro').innerHTML = c.exempt ? '<small>제외</small>' : c.roi ? `<span class="roi-y">ROI</span><small>${md(c.roiUntil)}까지</small>` : '<span class="roi-n">아님</span>';
   $('hm-cf-s').innerHTML = c.exempt ? '커피 벌칙 제외' : `남은 커피 <b>${c.left}</b>회${c.planned ? ` · 추가 예정 ${c.planned}회` : ''}${c.roi ? ' · <span style="color:var(--bad);font-weight:700">이번 주 ROI</span>' : ''}${c.pending ? ` · 구매 승인 대기` : ''}`;
   $('bdg-cf').textContent = c.left; $('bdg-cf').classList.toggle('hidden', !(c.left > 0));
 }
