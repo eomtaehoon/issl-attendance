@@ -1357,7 +1357,7 @@ function renderCoffee() {
     : c.roi ? `<span class="chip c-late">ROI</span> <span class="kv-s">${md(c.roiUntil)}까지</span>` : '<span class="chip c-ok">아님</span>';
   $('t-roiwrap').classList.remove('hidden');
   $('hm-lw').textContent = c.exempt ? '-' : L ? Number(L.weight).toFixed(1) : '-';
-  $('hm-lr').innerHTML = c.exempt ? '<small>벌칙 제외</small>' : L && L.rank ? `${rankTxt(L.rank, L.tie)}<small>/${L.of}명</small>` : '<small>지각 없음</small>';
+  $('hm-lr').innerHTML = c.exempt ? '<small>벌칙 제외</small>' : !L ? '-' : L.rank ? `${rankTxt(L.rank, L.tie)}<small>/${L.of}명</small>` : '<small>지각 없음</small>';
   $('hm-ro').innerHTML = c.exempt ? '<small>제외</small>' : c.roi ? `<span class="roi-y">ROI</span><small>${md(c.roiUntil)}까지</small>` : '<span class="roi-n">아님</span>';
   $('hm-cf-s').innerHTML = c.exempt ? '커피 벌칙 제외' : `남은 커피 <b>${c.left}</b>회${c.planned ? ` · 추가 예정 ${c.planned}회` : ''}${c.roi ? ' · <span style="color:var(--bad);font-weight:700">이번 주 ROI</span>' : ''}${c.pending ? ` · 구매 승인 대기` : ''}`;
   $('bdg-cf').textContent = c.left; $('bdg-cf').classList.toggle('hidden', !(c.left > 0));
