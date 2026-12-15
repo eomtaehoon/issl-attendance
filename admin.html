@@ -241,8 +241,9 @@ textarea.in{font:inherit;min-height:96px;resize:vertical;line-height:1.55;paddin
 .tile{border:1px solid var(--line);border-radius:14px;padding:9px 12px;background:var(--bg);display:flex;flex-direction:column;gap:2px;border-left-width:4px}
 .tile.t-late{border-left-color:var(--bad)}.tile.t-ok{border-left-color:var(--ok)}.tile.t-wait{border-left-color:var(--warn)}.tile.t-ex{border-left-color:var(--line)}
 .tile-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.tile-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .chip{font-size:11px;padding:1px 8px}
+.tile-name{font-weight:700;font-size:14px;white-space:nowrap;flex:0 0 auto}
+.tile .chip{font-size:11px;padding:1px 8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-over{font-size:14px;font-weight:700;color:var(--bad)}
 .tile-bot{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .tile-time{font-size:19px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--blue)}
 .t-late .tile-time{color:var(--bad)}.t-wait .tile-time,.t-ex .tile-time{color:var(--muted);font-weight:600}
@@ -857,11 +858,11 @@ function waitState(r, key) {
   if (now <= base + 5) return null;
   const dow = new Date(key + 'T00:00:00Z').getUTCDay();
   if (dow >= 1 && dow <= 5 && now >= (r.lateLeave ? 900 : 780)) return { text: '미체크', over: true };
-  return { text: '기준 지남 · ' + fmtOver(now - base), over: true };
+  return { text: '기준 지남 · ' + fmtOver(now - base), short: '기준 지남', over: true, elapsed: fmtOver(now - base) };
 }
 function chip(r) {
   const k = kind(r), ws = waitState(r, r && r.key);
-  if (ws) return `<span class="chip c-late">${ws.text}</span>`;
+  if (ws) return `<span class="chip c-late">${ws.short || ws.text}</span>`;
   if (k === 'late') return `<span class="chip c-late">지각 ${f1(r.weight)}</span>`;
   if (k === 'ok') return `<span class="chip c-ok">정상</span>`;
   if (k === 'wait') return `<span class="chip c-wait">${r.status === '미체크' ? '미체크' : '출근 전'}</span>`;
@@ -923,7 +924,7 @@ function renderToday() {
       <div class="tiles">${sorted.map(x => { const r = x.rec, k = kind(r); return `
         <div class="tile t-${k} edit" data-n="${esc(x.name)}" data-k="${esc(D.today)}" title="눌러서 수정">
           <div class="tile-top"><span class="tile-name">${esc(x.name)}</span>${chip(r)}</div>
-          <div class="tile-bot"><span class="tile-time">${r && r.in ? r.in : (k === 'ex' ? '' : '–')}</span>
+          <div class="tile-bot"><span class="tile-time">${r && r.in ? r.in : (k === 'ex' ? '' : (() => { const w = waitState(r, D.today); return w && w.elapsed ? `<span class="tile-over">+${w.elapsed}</span>` : '–'; })())}</span>
             ${r && r.inPlace ? plChip(r.inPlace) : ''}</div>
             ${r && r.lateLeave && llTime(r.llNote) ? `<span class="llo">★ ${llTime(r.llNote)} 퇴근</span>` : ''}
             ${k === 'ex' && exReason(r) ? `<span class="tmemo" title="${esc(exReason(r))}">${esc(exReason(r))}</span>` : ''}
